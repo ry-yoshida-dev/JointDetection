@@ -3,12 +3,12 @@ from typing import override
 
 import torch
 from image_size import ImageSize
-from license_kit import UseAssessment
-from object_detection import LabelSet, PackedDetectionTensors
+from license_kit import LicenseExpression
+from object_detection import ClassSet, PackedDetectionTensors
 from object_detection_format import PersonClass
 from pose_estimation import PoseTensors, RtmoPoseEstimator
 
-from ...result import AlignedRows, JointDetectionTensors
+from ...results import AlignedRows, JointDetectionTensors
 from ..box_source import BoxSource
 from ..keypoint_values import keypoint_values
 from ..shared_images import SharedImages
@@ -32,15 +32,15 @@ class BottomUpBoxSource(BoxSource):
 
     @property
     @override
-    def label_set(self) -> LabelSet:
+    def class_set(self) -> ClassSet:
         """Persons, the only class the estimator finds."""
         return PersonClass
 
     @property
     @override
-    def use_assessment(self) -> UseAssessment | None:
-        """Assessment of the estimator's weights."""
-        return self.estimator.use_assessment
+    def license(self) -> LicenseExpression:
+        """License of the estimator's weights."""
+        return self.estimator.license
 
     @override
     def detect(self, images: SharedImages) -> JointDetectionTensors:
@@ -53,7 +53,7 @@ class BottomUpBoxSource(BoxSource):
             boxes=poses.boxes,
             confidences=poses.person_scores,
             class_indices=torch.full((count,), int(PersonClass.PERSON), dtype=torch.int64, device=poses.device),
-            label_set=self.label_set,
+            class_set=self.class_set,
             image_sizes=tuple(ImageSize(width=int(space.width), height=int(space.height)) for space in poses.spaces),
             row_groups=poses.row_groups,
         )

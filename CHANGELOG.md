@@ -5,6 +5,43 @@ All notable changes are recorded here. The format follows
 [Semantic Versioning](https://semver.org/); before 1.0.0, a minor version may break
 the API.
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** `label_set` of `JointDetector`, box sources and detections is `class_set`, and `dataset_label_set` of
+  the detector settings is `dataset_class_set`, as ObjectDetection renamed them.
+- **Breaking:** the model sections are the new settings of ObjectDetection, PoseEstimation and ImageEncoding: weights are
+  `weights.name`, `weights.license` and `weights.revision`, and how a model runs, such as `device`, `batch_size` and
+  `runtime`, is in its `execution` section. `source.bottom_up` has no `backend`.
+- **Breaking:** what a model cannot run with is refused when it is loaded, by `JointDetectionConfig.build`, instead of
+  when the configuration is read.
+- **Breaking:** `JointDetector.use_assessments` is `JointDetector.licenses`, the license of the weights of each loaded
+  model, always set; `license_kit.UseAssessment.of(license, use)` gives the requirements of a use.
+- **Breaking:** the `source` and `embedding` sections have no `backend`, which only repeated which model they hold. A section
+  that still has it is refused as having an unknown key:
+
+| Old | New |
+| --- | --- |
+| `source.backend: detector`, `source.backend: bottom_up` | None: leave the key out, and give exactly one of `detector` and `bottom_up` |
+| `embedding.backend: encoder` | None: leave the key out |
+| `embedding.backend: none` | `embedding.encoder: null`, or no `embedding` section |
+| `SourceSettings(backend=...)`, `EmbeddingSettings(backend=...)` | the same without `backend` |
+| `SourceBackend`, `SourceBackend.is_pose_given` | `config.source.bottom_up is not None` |
+| `EmbeddingBackend` | `config.embedding.encoder is not None` |
+
+- **Breaking:** the module `joint_detection.result` is `joint_detection.results`.
+
+### Removed
+
+- **Breaking:** the group `embedding: from_source` and `SourceBackend.is_embedding_given`: no source gives embeddings, so
+  every configuration with it was refused.
+
+### Added
+
+- `embedding.is_l2_normalized`, whether the embeddings of an encoder are scaled to unit length, as the `osnet` and `clip_reid`
+  groups do. ImageEncoding no longer has this setting. It is refused without an encoder.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added

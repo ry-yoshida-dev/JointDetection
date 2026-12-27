@@ -36,12 +36,12 @@ def joint_models(
     is_embedded: bool,
     is_posed: bool,
     *,
-    is_joint: bool = False,
+    is_source_posed: bool = False,
     seconds: float = 0.0,
     source: StubBoxSource | None = None,
 ) -> JointModels:
     return JointModels(
-        source=StubBoxSource(seconds=seconds, is_joint=is_joint) if source is None else source,
+        source=StubBoxSource(seconds=seconds, is_posed=is_source_posed) if source is None else source,
         embedding=RegionStage(StubRegionDescriber(EMBEDDING, seconds=seconds), PERSONS) if is_embedded else None,
         pose=RegionStage(StubRegionDescriber(POSE, seconds=seconds), PERSONS) if is_posed else None,
         pose_layout=COCO_17 if is_posed else None,
@@ -85,16 +85,16 @@ def assert_same(actual: list[JointDetectionResult], expected: list[JointDetectio
 
 
 @pytest.mark.parametrize("mode", ExecutionMode)
-@pytest.mark.parametrize("is_joint", [False, True], ids=["boxes", "joint"])
+@pytest.mark.parametrize("is_source_posed", [False, True], ids=["boxes", "boxes-and-poses"])
 @pytest.mark.parametrize("is_posed", [False, True], ids=["no-pose", "pose"])
 @pytest.mark.parametrize("is_embedded", [False, True], ids=["no-embedding", "embedding"])
-def test_every_combination(is_embedded: bool, is_posed: bool, is_joint: bool, mode: ExecutionMode) -> None:
+def test_every_combination(is_embedded: bool, is_posed: bool, is_source_posed: bool, mode: ExecutionMode) -> None:
     values: list[int] = [3, 0, 5, 1, 2, 0]
-    models: JointModels = joint_models(is_embedded, is_posed, is_joint=is_joint)
+    models: JointModels = joint_models(is_embedded, is_posed, is_source_posed=is_source_posed)
     results: list[JointDetectionResult] = frames_of(executor(models, mode).run(map(frame, values)))
     assert [len(result) for result in results] == values
     for value, result in zip(values, results, strict=True):
-        assert result.outputs == JointOutputs(is_embedded or is_joint, is_posed or is_joint)
+        assert result.outputs == JointOutputs(is_embedded, is_posed or is_source_posed)
         is_person: BoolArray = result.detections.class_indices == Coco80Class.PERSON
         described: Float64Array = 100.0 * value + result.detections.xyxy[:, 0] + 1.0
         if is_embedded:
@@ -107,8 +107,8 @@ def test_every_combination(is_embedded: bool, is_posed: bool, is_joint: bool, mo
             assert result.keypoint_layout is COCO_17
             np.testing.assert_array_equal(result.is_pose_estimated, is_person)
             np.testing.assert_array_equal(result.keypoints[:, 0, 0], np.where(is_person, described, 0.0))
-        if is_joint and not is_embedded:
-            assert result.is_embedded.all()
+        if is_source_posed and not is_posed:
+            assert result.is_pose_estimated.all()
 
 
 @pytest.mark.parametrize("batching", [1, 4])

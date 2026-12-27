@@ -1,14 +1,14 @@
 from collections.abc import Generator, Iterable, Sequence
 
 from image_container import ChannelOrder, ImageBatch, ImageInput
-from license_kit import UseAssessment
-from object_detection import LabelSet
+from license_kit import LicenseExpression
+from object_detection import ClassSet
 
 from .configuration import JointDetectionConfig
 from .execution import Executor
 from .models import JointModels, RegionStage
 from .outputs import JointOutputs
-from .result import JointDetectionTensors
+from .results import JointDetectionTensors
 
 
 class JointDetector:
@@ -44,33 +44,30 @@ class JointDetector:
         return self.config.outputs
 
     @property
-    def label_set(self) -> LabelSet:
+    def class_set(self) -> ClassSet:
         """
-        Label set of the detections.
+        Class set of the detections.
 
         Returns
         -------
-        LabelSet
+        ClassSet
             Classes a detection may have.
         """
-        return self._models.source.label_set
+        return self._models.source.class_set
 
     @property
-    def use_assessments(self) -> tuple[UseAssessment, ...]:
+    def licenses(self) -> tuple[LicenseExpression, ...]:
         """
-        Assessments of the intended use of every loaded model.
+        Licenses of the weights of every loaded model.
 
         Returns
         -------
-        tuple[UseAssessment, ...]
-            Their requirements, such as attribution, are the application's to fulfil; empty without a use policy.
+        tuple[LicenseExpression, ...]
+            That of the source, then those of the embedding and the pose model, where loaded, each with the terms of
+            its training datasets; ``license_kit.UseAssessment.of`` gives what a use of one requires.
         """
         stages: tuple[RegionStage | None, ...] = (self._models.embedding, self._models.pose)
-        assessments: list[UseAssessment | None] = [
-            self._models.source.use_assessment,
-            *(stage.use_assessment for stage in stages if stage is not None),
-        ]
-        return tuple(assessment for assessment in assessments if assessment is not None)
+        return (self._models.source.license, *(stage.license for stage in stages if stage is not None))
 
     def detect_images(self, images: ImageBatch | Sequence[ImageInput]) -> JointDetectionTensors:
         """

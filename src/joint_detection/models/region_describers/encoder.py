@@ -4,9 +4,8 @@ import torch
 from array_type import Int64Array
 from geometry import Box2DFormat
 from image_container import ImageBatch
-from image_encoding import ImageEncoder
-from inference_engine import RuntimeKind, TorchRuntime
-from license_kit import UseAssessment
+from image_encoding import ImageEncoder, ImageFeatures
+from license_kit import LicenseExpression
 from object_detection import PackedDetectionTensors
 
 from ..region_describer import RegionDescriber
@@ -23,29 +22,27 @@ class EncoderRegionDescriber(RegionDescriber):
     ----------
     encoder : ImageEncoder
         Loaded encoder.
+    is_l2_normalized : bool
+        Whether the features are scaled to unit length.
     """
 
-    def __init__(self, encoder: ImageEncoder) -> None:
+    def __init__(self, encoder: ImageEncoder, *, is_l2_normalized: bool) -> None:
         self._encoder: ImageEncoder = encoder
-        self._device: torch.device | None = (
-            TorchRuntime(encoder.settings.device, encoder.settings.precision).device
-            if encoder.settings.runtime is RuntimeKind.PYTORCH
-            else None
-        )
-        blank: torch.Tensor = torch.zeros((3, 64, 64), dtype=torch.uint8, device=self._device)
-        self._no_rows: torch.Tensor = encoder.encode_tensors([blank]).global_feature[:0]
+        self._is_l2_normalized: bool = is_l2_normalized
+        blank: torch.Tensor = torch.zeros((3, 64, 64), dtype=torch.uint8, device=self.device)
+        self._no_rows: torch.Tensor = self._encode([blank])[:0]
 
     @property
     @override
-    def device(self) -> torch.device | None:
+    def device(self) -> torch.device:
         """Device of the encoder."""
-        return self._device
+        return self._encoder.model.tensor_device
 
     @property
     @override
-    def use_assessment(self) -> UseAssessment | None:
-        """Assessment of the encoder's weights."""
-        return self._encoder.use_assessment
+    def license(self) -> LicenseExpression:
+        """License of the encoder's weights."""
+        return self._encoder.license
 
     @override
     def describe(self, images: ImageBatch, detections: PackedDetectionTensors) -> torch.Tensor:
@@ -62,4 +59,8 @@ class EncoderRegionDescriber(RegionDescriber):
             left: int = min(max(x1, 0), int(image.shape[2]) - 1)
             top: int = min(max(y1, 0), int(image.shape[1]) - 1)
             crops.append(image[:, top : max(y2, top + 1), left : max(x2, left + 1)])
-        return self._encoder.encode_tensors(crops).global_feature
+        return self._encode(crops)
+
+    def _encode(self, crops: list[torch.Tensor]) -> torch.Tensor:
+        features: ImageFeatures[torch.Tensor] = self._encoder.encode_tensors(crops)
+        return features.l2_normalized_global_feature if self._is_l2_normalized else features.global_feature

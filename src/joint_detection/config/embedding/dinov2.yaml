@@ -1,8 +1,8 @@
 defaults:
-  - /config/vision_transformer@_here_: dinov2_small
+  - /config/dino@_here_: v2_small
   - _self_
 
-backend: encoder
+is_l2_normalized: false
 class_names: []
 encoder:
   features:

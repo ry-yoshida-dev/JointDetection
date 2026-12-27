@@ -1,20 +1,22 @@
+from dataclasses import dataclass, field
 from threading import Lock
 
 import torch
 from inference_engine import WidestFloat
-from license_kit import UseAssessment
+from license_kit import LicenseExpression
 from object_detection import PackedDetectionTensors
 
-from ..result import AlignedRows
+from ..results import AlignedRows
 from .region_describer import RegionDescriber
 from .shared_images import SharedImages
 
 
+@dataclass(frozen=True, eq=False)
 class RegionStage:
     """
     Runs a region describer on the detections of its classes and aligns what it gives with all detections.
 
-    Parameters
+    Attributes
     ----------
     model : RegionDescriber
         Model to run, by one thread at a time.
@@ -22,22 +24,21 @@ class RegionStage:
         Classes it runs on; empty for every class.
     """
 
-    def __init__(self, model: RegionDescriber, class_names: tuple[str, ...]) -> None:
-        self._model: RegionDescriber = model
-        self._class_names: tuple[str, ...] = class_names
-        self._lock: Lock = Lock()
+    model: RegionDescriber
+    class_names: tuple[str, ...]
+    _lock: Lock = field(default_factory=Lock, init=False, repr=False)
 
     @property
-    def use_assessment(self) -> UseAssessment | None:
+    def license(self) -> LicenseExpression:
         """
-        Assessment of the intended use of the model's weights.
+        License of the model's weights.
 
         Returns
         -------
-        UseAssessment | None
-            None without a use policy.
+        LicenseExpression
+            With the terms of their training datasets.
         """
-        return self._model.use_assessment
+        return self.model.license
 
     def run(self, images: SharedImages, detections: PackedDetectionTensors) -> AlignedRows[torch.Tensor, torch.Tensor]:
         """
@@ -55,18 +56,19 @@ class RegionStage:
         AlignedRows[torch.Tensor, torch.Tensor]
             One row per detection, zeros and not present for other classes.
         """
-        rows: torch.Tensor | None = detections.rows_of_classes(self._class_names) if self._class_names else None
-        is_every: bool = rows is None or len(rows) == len(detections)
-        selected: PackedDetectionTensors = detections if rows is None or is_every else detections.select(rows)
+        rows: torch.Tensor | None = detections.rows_of_classes(self.class_names) if self.class_names else None
+        if rows is not None and len(rows) == len(detections):
+            rows = None
+        selected: PackedDetectionTensors = detections if rows is None else detections.select(rows)
         with self._lock:
-            values: torch.Tensor = self._model.describe(images.on(self._model.device), selected)
+            values: torch.Tensor = self.model.describe(images.on(self.model.device), selected)
         if len(values) != len(selected):
             raise ValueError(f"the model described {len(values)} of {len(selected)} detections.")
         if values.dtype == torch.float64:  # Not every device of the detections has it, e.g. MPS.
             values = values.to(WidestFloat.of(detections.device))
         values = values.to(detections.device)
         is_present: torch.Tensor = torch.ones(len(selected), dtype=torch.bool, device=values.device)
-        if rows is None or is_every:
+        if rows is None:
             return AlignedRows(values, is_present)
         shape: tuple[int, ...] = (len(detections), *values.shape[1:])
         return AlignedRows(

@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 
 import torch
 from image_container import ImageBatch
-from license_kit import UseAssessment
+from license_kit import LicenseExpression
 from object_detection import PackedDetectionTensors
 
 
@@ -11,26 +11,26 @@ class RegionDescriber(ABC):
 
     @property
     @abstractmethod
-    def device(self) -> torch.device | None:
+    def device(self) -> torch.device:
         """
         Device the model reads images on.
 
         Returns
         -------
-        torch.device | None
-            None when it takes them where they are.
+        torch.device
+            Device of the model, or the CPU when what runs the model takes images from the host.
         """
 
     @property
     @abstractmethod
-    def use_assessment(self) -> UseAssessment | None:
+    def license(self) -> LicenseExpression:
         """
-        Assessment of the intended use of the weights.
+        License of the weights.
 
         Returns
         -------
-        UseAssessment | None
-            Its requirements, such as attribution, are the application's to fulfil; None without a use policy.
+        LicenseExpression
+            With the terms of their training datasets.
         """
 
     @abstractmethod

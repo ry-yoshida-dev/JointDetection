@@ -2,12 +2,13 @@
 
 ## Overview
 
-Models of ObjectDetection and PoseEstimation without weights, whose outputs follow the brightest pixel or are fixed.
+Models of ObjectDetection, ImageEncoding and PoseEstimation with random or no weights, written to files and loaded like real ones.
 
 ## Components
 
 | Component | Description |
 | --------- | ----------- |
-| [detector.py](./detector.py) | `OneBoxDetector`: one car in every image. |
-| [rtmo.py](./rtmo.py) | `DotRtmo`: an RTMO graph with one person around the brightest pixel. |
-| [rtmpose.py](./rtmpose.py) | `DotRtmPose`: an RTMPose graph with its peaks at the brightest pixel. |
+| [detector.py](./detector.py) | `tiny_detector`: a YOLOS checkpoint with random weights. `OneBoxDetector`: one car in every image, without a file. |
+| [encoder.py](./encoder.py) | `tiny_encoder`: a ResNet checkpoint with random weights. |
+| [rtmo.py](./rtmo.py) | `dot_rtmo`: an RTMO model with one person around the brightest pixel. |
+| [rtmpose.py](./rtmpose.py) | `dot_rtmpose`: an RTMPose model with its peaks at the brightest pixel. |

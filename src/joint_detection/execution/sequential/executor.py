@@ -5,7 +5,7 @@ from typing import override
 from image_container import ImageBatch
 
 from ...models import RegionStage, SharedImages
-from ...result import JointDetectionTensors
+from ...results import JointDetectionTensors
 from ..executor import Executor
 
 

@@ -3,7 +3,7 @@ from typing import override
 
 import torch
 from image_container import ImageBatch
-from license_kit import UseAssessment
+from license_kit import License, LicenseExpression
 from object_detection import PackedDetectionTensors
 
 from joint_detection.models import RegionDescriber
@@ -20,13 +20,13 @@ class StubRegionDescriber(RegionDescriber):
 
     @property
     @override
-    def device(self) -> torch.device | None:
+    def device(self) -> torch.device:
         return torch.device("cpu")
 
     @property
     @override
-    def use_assessment(self) -> UseAssessment | None:
-        return None
+    def license(self) -> LicenseExpression:
+        return License.MIT
 
     @override
     def describe(self, images: ImageBatch, detections: PackedDetectionTensors) -> torch.Tensor:

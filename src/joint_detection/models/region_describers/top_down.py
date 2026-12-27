@@ -3,7 +3,7 @@ from typing import override
 
 import torch
 from image_container import ImageBatch
-from license_kit import UseAssessment
+from license_kit import LicenseExpression
 from object_detection import PackedDetectionTensors
 from pose_estimation import PoseTensors, TopDownPoseEstimator
 
@@ -26,15 +26,15 @@ class TopDownRegionDescriber(RegionDescriber):
 
     @property
     @override
-    def device(self) -> torch.device | None:
+    def device(self) -> torch.device:
         """Device of the estimator."""
         return self.estimator.device
 
     @property
     @override
-    def use_assessment(self) -> UseAssessment | None:
-        """Assessment of the estimator's weights."""
-        return self.estimator.use_assessment
+    def license(self) -> LicenseExpression:
+        """License of the estimator's weights."""
+        return self.estimator.license
 
     @override
     def describe(self, images: ImageBatch, detections: PackedDetectionTensors) -> torch.Tensor:

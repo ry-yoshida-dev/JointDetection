@@ -1,5 +1,2 @@
 defaults:
   - /config/detr/deformable_detr@_here_: box_refine_two_stage
-  - _self_
-
-backend: detector

@@ -1,37 +1,37 @@
 from abc import ABC, abstractmethod
 
-from license_kit import UseAssessment
-from object_detection import LabelSet
+from license_kit import LicenseExpression
+from object_detection import ClassSet
 
-from ..result import JointDetectionTensors
+from ..results import JointDetectionTensors
 from .shared_images import SharedImages
 
 
 class BoxSource(ABC):
-    """Model that finds the boxes of whole images, possibly with an embedding or a pose of each."""
+    """Model that finds the boxes of whole images, possibly with a pose of each."""
 
     @property
     @abstractmethod
-    def label_set(self) -> LabelSet:
+    def class_set(self) -> ClassSet:
         """
-        Label set of the detections.
+        Class set of the detections.
 
         Returns
         -------
-        LabelSet
+        ClassSet
             Classes a detection may have.
         """
 
     @property
     @abstractmethod
-    def use_assessment(self) -> UseAssessment | None:
+    def license(self) -> LicenseExpression:
         """
-        Assessment of the intended use of the weights.
+        License of the weights.
 
         Returns
         -------
-        UseAssessment | None
-            Its requirements, such as attribution, are the application's to fulfil; None without a use policy.
+        LicenseExpression
+            With the terms of their training datasets.
         """
 
     @abstractmethod
@@ -47,5 +47,5 @@ class BoxSource(ABC):
         Returns
         -------
         JointDetectionTensors
-            Detections of every image, with the embeddings and poses the configuration takes from this model.
+            Detections of every image, with their poses if the configuration takes them from this model.
         """

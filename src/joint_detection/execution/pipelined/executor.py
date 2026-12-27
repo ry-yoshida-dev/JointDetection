@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, override
 from image_container import ImageBatch
 
 from ...models import RegionStage, SharedImages
-from ...result import JointDetectionTensors
+from ...results import JointDetectionTensors
 from ..executor import Executor
 from .channel import Channel
 from .region_lane import Found, RegionLane, Rows

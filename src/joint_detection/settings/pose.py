@@ -19,7 +19,7 @@ class PoseSettings:
     top_down : TopDownSettings | None
         Settings of the PoseEstimation estimator for ``TOP_DOWN``.
     class_names : tuple[str, ...]
-        Classes that get a pose, by name in the label set of the source; empty for every class. Detections of other
+        Classes that get a pose, by name in the class set of the source; empty for every class. Detections of other
         classes stay in the result, marked as having none.
 
     Raises

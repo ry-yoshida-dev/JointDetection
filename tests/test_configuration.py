@@ -10,13 +10,12 @@ from omegaconf import DictConfig, OmegaConf
 
 import joint_detection
 from joint_detection import (
-    EmbeddingBackend,
     ExecutionMode,
     JointDetectionConfig,
     JointOutputs,
     PipelinedParameters,
     PoseBackend,
-    SourceBackend,
+    SourceSettings,
 )
 from joint_detection import extra as extra_module
 
@@ -59,8 +58,20 @@ def built(directory: Path, *overrides: str) -> JointDetectionConfig:
 @pytest.mark.parametrize("source", SOURCES)
 def test_every_source(config_directory: Path, source: str) -> None:
     config: JointDetectionConfig = built(config_directory, f"source={source}")
-    assert (config.source.detector is None) == (config.source.backend is SourceBackend.BOTTOM_UP)
+    assert (config.source.detector is None) == (source == "rtmo")
     assert config.outputs == JointOutputs(is_embedding_produced=False, is_pose_produced=False)
+
+
+def test_switching_the_source_replaces_its_section(config_directory: Path) -> None:
+    assert list(composed(config_directory).source) == ["detector"]
+    assert list(composed(config_directory, "source=rtmo").source) == ["bottom_up"]
+
+
+def test_a_source_of_two_models_is_refused(config_directory: Path) -> None:
+    detector: SourceSettings = built(config_directory).source
+    bottom_up: SourceSettings = built(config_directory, "source=rtmo").source
+    with pytest.raises(ValueError, match="exactly one of"):
+        SourceSettings(detector=detector.detector, bottom_up=bottom_up.bottom_up)
 
 
 @pytest.mark.parametrize("pose", [name for name in POSES if name not in ("none", "from_source")])
@@ -70,11 +81,22 @@ def test_detection_with_pose(config_directory: Path, pose: str) -> None:
     assert config.outputs == JointOutputs(is_embedding_produced=False, is_pose_produced=True)
 
 
-@pytest.mark.parametrize("embedding", [name for name in EMBEDDINGS if name not in ("none", "from_source")])
+@pytest.mark.parametrize("embedding", [name for name in EMBEDDINGS if name != "none"])
 def test_detection_with_embedding(config_directory: Path, embedding: str) -> None:
     config: JointDetectionConfig = built(config_directory, f"embedding={embedding}")
-    assert config.embedding.backend is EmbeddingBackend.ENCODER
+    assert config.embedding.encoder is not None
     assert config.outputs == JointOutputs(is_embedding_produced=True, is_pose_produced=False)
+
+
+@pytest.mark.parametrize(("embedding", "is_l2_normalized"), [("osnet", True), ("clip_reid", True), ("dinov2", False)])
+def test_embedding_scaling_is_read_from_the_config(
+    config_directory: Path, embedding: str, is_l2_normalized: bool
+) -> None:
+    assert built(config_directory, f"embedding={embedding}").embedding.is_l2_normalized is is_l2_normalized
+    switched: JointDetectionConfig = built(
+        config_directory, f"embedding={embedding}", f"embedding.is_l2_normalized={not is_l2_normalized}"
+    )
+    assert switched.embedding.is_l2_normalized is not is_l2_normalized
 
 
 def test_pose_from_a_joint_source(config_directory: Path) -> None:
@@ -86,12 +108,12 @@ def test_preset_size_and_fields_are_overridden(config_directory: Path) -> None:
     config: JointDetectionConfig = built(
         config_directory,
         "config/detr/rf_detr@source=nano",
-        "source.detector.batch_size=2",
+        "source.detector.execution.batch_size=2",
         "execution.parameters.queue_size=5",
     )
     assert config.source.detector is not None
-    assert config.source.detector.weights == "rf-detr-nano"
-    assert config.source.detector.batch_size == 2
+    assert config.source.detector.weights.name == "rf-detr-nano"
+    assert config.source.detector.execution.batch_size == 2
     assert config.execution.mode_parameters == PipelinedParameters(queue_size=5)
 
 
@@ -109,13 +131,14 @@ def test_optional_sections_take_defaults(config_directory: Path) -> None:
     ("overrides", "message"),
     [
         (("pose=from_source",), "gives no poses"),
-        (("embedding=from_source",), "gives no embeddings"),
-        (("source=rtmo", "embedding=from_source"), "gives no embeddings"),
         (("pose=vitpose", "source.detector.post_processing.class_names=[car]"), "never finds|finds only"),
-        (("source.backend=bottom_up",), "exactly its own section"),
+        (("~source.detector",), "exactly one of"),
+        (("+source.backend=detector",), "source section has unknown keys"),
+        (("+embedding.backend=none",), "embedding section has unknown keys"),
         (("pose=vitpose", "pose.backend=none"), "top_down section"),
+        (("+embedding.is_l2_normalized=true",), "is_l2_normalized needs an encoder"),
         (("+pose.model=vitpose",), "model"),
-        (("source.backend=yolo",), "yolo"),
+        (("pose.backend=yolo",), "yolo"),
     ],
 )
 def test_impossible_combinations(config_directory: Path, overrides: tuple[str, ...], message: str) -> None:

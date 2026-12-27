@@ -9,7 +9,7 @@ Three choices are independent, each a Hydra group:
 | Group | Choices |
 | ----- | ------- |
 | `source`: finds the boxes | a detector of [ObjectDetection](https://github.com/ry-yoshida-dev/ObjectDetection) (`d_fine`, `rf_detr`, `yolox`, `rtmdet`, `ultralytics`, ...), or `rtmo`, which finds persons and their poses in one pass |
-| `embedding` | `none`, an encoder of ImageEncoding (`osnet`, `clip_reid`, `dinov2`), or `from_source` |
+| `embedding` | `none`, or an encoder of ImageEncoding (`osnet`, `clip_reid`, `dinov2`) |
 | `pose` | `none`, a top-down estimator of [PoseEstimation](https://github.com/ry-yoshida-dev/PoseEstimation) (`vitpose`, `rtmpose`, `rtmw`, `dwpose`), or `from_source` |
 
 What is `none` costs nothing: its package is neither needed nor imported, no model is loaded and no thread waits for it. A combination that cannot work, such as `from_source` with a detector that gives only boxes, is refused before any weights are loaded.
@@ -81,13 +81,14 @@ def main(cfg: DictConfig) -> None:
 
 ```bash
 python app.py source=d_fine config/detr/d_fine@source=nano_coco source.detector.post_processing.confidence_threshold=0.3
+python app.py source.detector.weights.name=/models/rf_detr source.detector.execution.device=cpu
 python app.py source=rtmo pose=from_source
 python app.py execution=sequential
 ```
 
 The model sections (`source.detector`, `source.bottom_up`, `embedding.encoder`, `pose.top_down`) are the settings of the packages that own the models, so every field of theirs can be overridden, and their presets are chosen by name as above. An optional `model_downloader` section (with `hub_settings`) and `use_policy` section apply to every model.
 
-`embedding.class_names` and `pose.class_names` say which classes the model runs on, `[person]` in the pose and Re-ID presets and all classes when empty.
+`embedding.class_names` and `pose.class_names` say which classes the model runs on, `[person]` in the pose and Re-ID presets and all classes when empty. `embedding.is_l2_normalized` scales the embeddings of the encoder to unit length, as the Re-ID presets do, and is refused without one.
 
 ### Results
 
@@ -112,7 +113,7 @@ found = frame.detections
 tracker.update(Detections(found.xyxy, found.confidences, found.class_indices, frame.embeddings, frame.keypoints))
 ```
 
-`detector.outputs` says beforehand what frames will carry, to compare with what the tracker needs.
+`detector.outputs` says beforehand what frames will carry, to compare with what the tracker needs. `detector.licenses` holds the license of the weights of each loaded model.
 
 ### Speed
 

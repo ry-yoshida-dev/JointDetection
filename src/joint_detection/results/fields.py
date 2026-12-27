@@ -56,7 +56,8 @@ class JointDetectionFields[DetectionsT, EmbeddingsT, KeypointsT, MaskT]:
         Returns
         -------
         EmbeddingsT
-            float32 values as the encoder gives them, shape (N, D); zeros where ``is_embedded`` is False.
+            float32 values, of unit length if the configuration asks for it, shape (N, D); zeros where
+            ``is_embedded`` is False.
 
         Raises
         ------
@@ -119,7 +120,7 @@ class JointDetectionFields[DetectionsT, EmbeddingsT, KeypointsT, MaskT]:
 
     def _embedding_rows(self) -> AlignedRows[EmbeddingsT, MaskT]:
         if self.embedding_rows is None:
-            raise LookupError("this result has no embeddings: the embedding backend of the configuration is none.")
+            raise LookupError("this result has no embeddings: the configuration has no encoder.")
         return self.embedding_rows
 
     def _keypoint_rows(self) -> AlignedRows[KeypointsT, MaskT]:

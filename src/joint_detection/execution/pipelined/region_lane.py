@@ -1,7 +1,7 @@
 import torch
 
 from ...models import SharedImages
-from ...result import AlignedRows, JointDetectionTensors
+from ...results import AlignedRows, JointDetectionTensors
 from .channel import Channel
 
 type Found = tuple[SharedImages, JointDetectionTensors]

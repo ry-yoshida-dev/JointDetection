@@ -1,5 +1,6 @@
-from .detector import OneBoxDetector
-from .rtmo import DotRtmo
-from .rtmpose import DotRtmPose
+from .detector import OneBoxDetector, tiny_detector
+from .encoder import tiny_encoder
+from .rtmo import dot_rtmo
+from .rtmpose import dot_rtmpose
 
-__all__ = ["DotRtmPose", "DotRtmo", "OneBoxDetector"]
+__all__ = ["OneBoxDetector", "dot_rtmo", "dot_rtmpose", "tiny_detector", "tiny_encoder"]

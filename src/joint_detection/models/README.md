@@ -15,5 +15,5 @@ The loaded models behind two interfaces: a box source finds detections in images
 | [region_stage.py](./region_stage.py) | `RegionStage`: runs a region describer on the detections of its classes and aligns the rows with all detections. |
 | [shared_images.py](./shared_images.py) | `SharedImages`: images uploaded once to each device. |
 | [keypoint_values.py](./keypoint_values.py) | Poses as one (N, K, 3) tensor without NaN. |
-| [loaded.py](./loaded.py) | `JointModels`: the loaded models of one configuration, which an executor runs. |
+| [joint_models.py](./joint_models.py) | `JointModels`: the loaded models of one configuration, which an executor runs. |
 | [loader.py](./loader.py) | `ModelLoader`: loads what a configuration names, importing only the packages it needs. |

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from image_container import ImageBatch
 
 from ..models import JointModels
-from ..result import JointDetectionTensors
+from ..results import JointDetectionTensors
 
 
 @dataclass(frozen=True)

@@ -24,22 +24,20 @@ class SharedImages:
         self._uploads: dict[torch.device, ImageBatch] = {}
         self._lock: Lock = Lock()
 
-    def on(self, device: torch.device | None) -> ImageBatch:
+    def on(self, device: torch.device) -> ImageBatch:
         """
         Give the images on a device, uploading them the first time.
 
         Parameters
         ----------
-        device : torch.device | None
-            Device of the model; None leaves the images where they are.
+        device : torch.device
+            Device of the model.
 
         Returns
         -------
         ImageBatch
             RGB images, shared between callers and not to be modified.
         """
-        if device is None:
-            return self._images
         with self._lock:
             images: ImageBatch | None = self._uploads.get(device)
             if images is None:

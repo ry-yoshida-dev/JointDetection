@@ -1,5 +1,2 @@
 defaults:
   - /config/bottom_up/rtmo@_here_: m_body7_640x640
-  - _self_
-
-backend: bottom_up

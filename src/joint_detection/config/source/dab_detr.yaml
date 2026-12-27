@@ -1,5 +1,2 @@
 defaults:
   - /config/detr/dab_detr@_here_: resnet_50
-  - _self_
-
-backend: detector

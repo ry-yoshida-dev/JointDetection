@@ -15,5 +15,5 @@ Detections with an optional embedding and pose of each, from configured models r
 | [settings/](./settings/README.md) | Where boxes, embeddings and poses come from. |
 | [models/](./models/README.md) | The loaded models behind two interfaces. |
 | [execution/](./execution/README.md) | Running the models over a stream, sequentially or pipelined. |
-| [result/](./result/README.md) | What a frame gives. |
+| [results/](./results/README.md) | What a frame gives. |
 | [config/](./config/README.md) | Hydra groups. |

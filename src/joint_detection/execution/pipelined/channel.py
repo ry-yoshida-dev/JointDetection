@@ -7,8 +7,8 @@ class Channel[T]:
     Bounded queue from one thread to another that also carries how the stream ends.
 
     The sender ends it with ``finish``, optionally with the error that stopped it, which the receiver gets after the
-    items sent before. The receiver ends it with ``cancel``, which wakes and stops the sender. ``queue.Queue`` has
-    neither before Python 3.13, and cannot take several waiting items at once.
+    items sent before. The receiver ends it with ``cancel``, which wakes and stops the sender. ``queue.Queue``
+    carries no error and cannot take several waiting items at once.
 
     Parameters
     ----------

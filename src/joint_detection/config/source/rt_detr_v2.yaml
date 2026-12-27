@@ -1,5 +1,2 @@
 defaults:
   - /config/detr/rt_detr_v2@_here_: r50vd
-  - _self_
-
-backend: detector

@@ -9,7 +9,7 @@ Hydra groups, found with `pkg://joint_detection.config` in `hydra.searchpath`. T
 | Component | Description |
 | --------- | ----------- |
 | [source/](./source) | One file per detector family of ObjectDetection, and `rtmo`. |
-| [embedding/](./embedding) | `none`, `from_source`, the person Re-ID encoders `osnet` and `clip_reid`, and `dinov2` for any class. |
+| [embedding/](./embedding) | `none`, the person Re-ID encoders `osnet` and `clip_reid`, and `dinov2` for any class. |
 | [pose/](./pose) | `none`, `from_source`, and the top-down estimators `vitpose`, `rtmpose`, `rtmw` and `dwpose`. |
 | [execution/](./execution) | `pipelined` and `sequential`. |
 

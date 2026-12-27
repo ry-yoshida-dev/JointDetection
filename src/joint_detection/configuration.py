@@ -4,18 +4,16 @@ from typing import TYPE_CHECKING
 from dictconfig_handler import DictConfigHandler
 from license_kit import UsePolicy
 from model_downloader import ModelDownloader
-from object_detection import DetectorSettings, LabelSet
+from object_detection import ClassSet, DetectorSettings
 from omegaconf import DictConfig, OmegaConf
 
 from .execution import ExecutionSettings
 from .extra import Extra
 from .outputs import JointOutputs
 from .settings import (
-    EmbeddingBackend,
     EmbeddingSettings,
     PoseBackend,
     PoseSettings,
-    SourceBackend,
     SourceSettings,
 )
 
@@ -40,7 +38,7 @@ class JointDetectionConfig:
     source : SourceSettings
         Model that finds the boxes.
     embedding : EmbeddingSettings
-        Where appearance embeddings come from; none by default.
+        What computes appearance embeddings; none by default.
     pose : PoseSettings
         Where poses come from; none by default.
     execution : ExecutionSettings
@@ -51,10 +49,10 @@ class JointDetectionConfig:
     Raises
     ------
     ValueError
-        If embeddings or poses are to come from a source that does not give them, or are only for classes the source
-        never finds.
+        If poses are to come from a source that does not give them, or embeddings or poses are only for classes the
+        source never finds.
     KeyError
-        If a class name is not in the label set of the source.
+        If a class name is not in the class set of the source.
     """
 
     source: SourceSettings
@@ -64,12 +62,9 @@ class JointDetectionConfig:
     model_downloader: ModelDownloader = field(default_factory=ModelDownloader)
 
     def __post_init__(self) -> None:
-        source: SourceBackend = self.source.backend
-        if self.embedding.backend is EmbeddingBackend.FROM_SOURCE and not source.is_embedding_given:
-            raise ValueError(f"source backend {source} gives no embeddings; use an encoder or none.")
-        if self.pose.backend is PoseBackend.FROM_SOURCE and not source.is_pose_given:
-            raise ValueError(f"source backend {source} gives no poses; use a top-down estimator or none.")
-        if self.embedding.backend is not EmbeddingBackend.NONE:
+        if self.pose.backend is PoseBackend.FROM_SOURCE and self.source.bottom_up is None:
+            raise ValueError("a detector gives no poses; use a top-down estimator or none.")
+        if self.embedding.encoder is not None:
             self._check_classes("embedding", self.embedding.class_names)
         if self.pose.backend is not PoseBackend.NONE:
             self._check_classes("pose", self.pose.class_names)
@@ -85,7 +80,7 @@ class JointDetectionConfig:
             Whether embeddings and poses are produced.
         """
         return JointOutputs(
-            is_embedding_produced=self.embedding.backend is not EmbeddingBackend.NONE,
+            is_embedding_produced=self.embedding.encoder is not None,
             is_pose_produced=self.pose.backend is not PoseBackend.NONE,
         )
 
@@ -146,7 +141,9 @@ class JointDetectionConfig:
         license_kit.UseRestrictionError
             If the licensing of a model does not permit the intended use.
         KeyError
-            If a class name is not in the label set of a detector that takes the classes of its checkpoint.
+            If a class name is not in the class set of a detector that takes the classes of its checkpoint.
+        ValueError
+            If a model cannot run with its settings, such as on a runtime it does not have.
         """
         from .detector import JointDetector
         from .models import ModelLoader
@@ -154,11 +151,11 @@ class JointDetectionConfig:
         return JointDetector(ModelLoader.load(self), self)
 
     def _check_classes(self, section: str, names: tuple[str, ...]) -> None:
-        label_set: LabelSet | None = self.source.label_set
-        if not names or label_set is None:
+        class_set: ClassSet | None = self.source.class_set
+        if not names or class_set is None:
             return
-        wanted: set[int] = set(label_set.indices_of(names).tolist())
-        found: set[int] = set(label_set.indices_of(self.source.class_names).tolist())
+        wanted: set[int] = set(class_set.indices_of(names).tolist())
+        found: set[int] = set(class_set.indices_of(self.source.class_names).tolist())
         if found and not wanted & found:
             raise ValueError(f"{section} is for {names}, but the source finds only {self.source.class_names}.")
 
@@ -173,7 +170,6 @@ class JointDetectionConfig:
 
             bottom_up = handler.build_dataclass(pose_estimation.BottomUpSettings, "bottom_up")
         return SourceSettings(
-            backend=SourceBackend(handler.get_str_value("backend")),
             detector=handler.build_dataclass(DetectorSettings, "detector")
             if cls._is_given(section, "detector")
             else None,
@@ -193,8 +189,10 @@ class JointDetectionConfig:
 
             encoder = handler.build_dataclass(image_encoding.EncoderSettings, "encoder")
         return EmbeddingSettings(
-            backend=EmbeddingBackend(handler.get_str_value("backend")),
             encoder=encoder,
+            is_l2_normalized=handler.get_bool_value("is_l2_normalized")
+            if cls._is_given(section, "is_l2_normalized")
+            else EmbeddingSettings.is_l2_normalized,
             class_names=cls._class_names(section, EmbeddingSettings.class_names),
         )
 

@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 import torch
 
-from ..result import AlignedRows, JointDetectionTensors
+from ..results import AlignedRows, JointDetectionTensors
 from .box_source import BoxSource
 from .region_stage import RegionStage
 from .shared_images import SharedImages
@@ -23,7 +23,7 @@ class JointModels:
     source : BoxSource
         Finds the boxes.
     embedding : RegionStage | None
-        Computes embeddings; None when they come from the source or are not configured.
+        Computes embeddings; None when not configured.
     pose : RegionStage | None
         Computes keypoints; None when they come from the source or are not configured.
     pose_layout : KeypointLayout | None
@@ -48,7 +48,7 @@ class JointModels:
         Returns
         -------
         JointDetectionTensors
-            Detections, with the embeddings and poses taken from the source.
+            Detections, with their poses if they are taken from the source.
         """
         with self._source_lock:
             return self.source.detect(images)

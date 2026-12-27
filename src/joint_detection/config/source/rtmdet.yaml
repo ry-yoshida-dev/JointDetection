@@ -1,5 +1,2 @@
 defaults:
   - /config/rtmdet@_here_: nano_person
-  - _self_
-
-backend: detector

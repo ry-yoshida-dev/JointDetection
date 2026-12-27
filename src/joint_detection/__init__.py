@@ -5,12 +5,11 @@ from .detector import JointDetector
 from .execution import ExecutionMode, ExecutionSettings, PipelinedParameters, SequentialParameters
 from .extra import Extra
 from .outputs import JointOutputs
-from .result import AlignedRows, JointDetectionBatch, JointDetectionResult, JointDetectionTensors
-from .settings import EmbeddingBackend, EmbeddingSettings, PoseBackend, PoseSettings, SourceBackend, SourceSettings
+from .results import AlignedRows, JointDetectionBatch, JointDetectionResult, JointDetectionTensors
+from .settings import EmbeddingSettings, PoseBackend, PoseSettings, SourceSettings
 
 __all__ = [
     "AlignedRows",
-    "EmbeddingBackend",
     "EmbeddingSettings",
     "ExecutionMode",
     "ExecutionSettings",
@@ -25,6 +24,5 @@ __all__ = [
     "PoseBackend",
     "PoseSettings",
     "SequentialParameters",
-    "SourceBackend",
     "SourceSettings",
 ]

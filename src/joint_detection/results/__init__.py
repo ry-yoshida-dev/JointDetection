@@ -7,7 +7,7 @@ from .tensors import JointDetectionTensors
 __all__ = [
     "AlignedRows",
     "JointDetectionBatch",
+    "JointDetectionFields",
     "JointDetectionResult",
     "JointDetectionTensors",
-    "JointDetectionFields",
 ]

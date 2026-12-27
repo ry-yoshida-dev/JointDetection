@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 import torch
@@ -14,7 +16,10 @@ from joint_detection.models import JointModels, RegionStage, SharedImages
 
 def detected(values: list[int]) -> JointDetectionTensors:
     images: list[ImageBatch] = [frame(value) for value in values]
-    return StubBoxSource(is_joint=True).detect(SharedImages(images))
+    found: JointDetectionTensors = StubBoxSource(is_posed=True).detect(SharedImages(images))
+    count: int = sum(values)
+    embeddings: torch.Tensor = torch.arange(2.0 * count).reshape(count, 2)
+    return replace(found, embedding_rows=AlignedRows(embeddings, torch.ones(count, dtype=torch.bool)))
 
 
 @pytest.mark.skipif(not torch.backends.mps.is_available(), reason="needs a device without float64")
@@ -23,10 +28,10 @@ def test_poses_from_the_cpu_join_detections_on_a_device_without_float64() -> Non
     found: PackedDetectionTensors = StubBoxSource().detect(images).detections
     mps: torch.device = torch.device("mps")
     moved: PackedDetectionTensors = PackedDetectionTensors(
-        boxes=Boxes2D(found.boxes.value.float().to(mps), found.box_format),
+        boxes=Boxes2D(found.boxes.value.float().to(mps), found.boxes.box_format),
         confidences=found.confidences.float().to(mps),
         class_indices=found.class_indices.to(mps),
-        label_set=found.label_set,
+        class_set=found.class_set,
         image_sizes=found.image_sizes,
         row_groups=TensorRowGroups(found.row_groups.offsets.to(mps), len(found)),
     )
@@ -68,4 +73,4 @@ def test_images_are_uploaded_once_per_device() -> None:
     images: SharedImages = SharedImages([frame(1), frame(2)])
     meta: torch.device = torch.device("meta")
     assert images.on(meta) is images.on(meta)
-    assert len(images.on(None)) == 2
+    assert len(images.on(meta)) == 2

@@ -1,5 +1,2 @@
 defaults:
   - /config/detr/d_fine@_here_: medium_coco
-  - _self_
-
-backend: detector

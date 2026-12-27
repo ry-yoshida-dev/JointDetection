@@ -1,10 +1,8 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from object_detection import DatasetLabelSet, DetectorSettings, LabelSet
+from object_detection import ClassSet, DatasetClassSet, DetectorSettings
 from object_detection_format import PersonClass
-
-from .source_backend import SourceBackend
 
 if TYPE_CHECKING:
     from pose_estimation import BottomUpSettings
@@ -13,46 +11,42 @@ if TYPE_CHECKING:
 @dataclass(frozen=True, kw_only=True)
 class SourceSettings:
     """
-    The model that finds the boxes: the ``source`` section of a configuration.
+    The model that finds the boxes: the ``source`` section of a configuration, which holds exactly one model.
 
     Attributes
     ----------
-    backend : SourceBackend
-        Kind of model, which names the one section that must be given.
     detector : DetectorSettings | None
-        Settings of an ObjectDetection detector.
+        Settings of an ObjectDetection detector, which gives boxes only.
     bottom_up : BottomUpSettings | None
-        Settings of a PoseEstimation bottom-up estimator.
+        Settings of a PoseEstimation bottom-up estimator, which gives boxes of persons and their poses.
 
     Raises
     ------
     ValueError
-        If the section of ``backend`` is missing or another one is given.
+        If not exactly one of ``detector`` and ``bottom_up`` is given.
     """
 
-    backend: SourceBackend
     detector: DetectorSettings | None = None
     bottom_up: "BottomUpSettings | None" = None
 
     def __post_init__(self) -> None:
-        is_detector: bool = self.backend is SourceBackend.DETECTOR
-        if (self.detector is not None) != is_detector or (self.bottom_up is not None) == is_detector:
-            raise ValueError(f"source backend {self.backend} needs exactly its own section, {self.backend}.")
+        if (self.detector is None) == (self.bottom_up is None):
+            raise ValueError("the source needs exactly one of the sections detector and bottom_up.")
 
     @property
-    def label_set(self) -> LabelSet | None:
+    def class_set(self) -> ClassSet | None:
         """
-        Label set of the detections, as far as the settings tell.
+        Class set of the detections, as far as the settings tell.
 
         Returns
         -------
-        LabelSet | None
+        ClassSet | None
             ``PersonClass`` for bottom-up estimators, which find persons only; None for a detector that takes the
             classes of its checkpoint.
         """
         if self.detector is None:
             return PersonClass
-        dataset: DatasetLabelSet | None = self.detector.dataset_label_set
+        dataset: DatasetClassSet | None = self.detector.dataset_class_set
         return None if dataset is None else dataset.class_type
 
     @property
@@ -63,6 +57,6 @@ class SourceSettings:
         Returns
         -------
         tuple[str, ...]
-            Names in the label set; empty when it finds every class.
+            Names in the class set; empty when it finds every class.
         """
         return () if self.detector is None else self.detector.post_processing.class_names

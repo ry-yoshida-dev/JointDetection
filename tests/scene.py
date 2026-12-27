@@ -35,7 +35,7 @@ def boxes_around_dots(counts: tuple[int, ...] = (1, 1)) -> PackedDetectionTensor
         boxes=Boxes2D(torch.tensor(corners, dtype=torch.float64).reshape(-1, 4), Box2DFormat.XYXY),
         confidences=torch.ones(total),
         class_indices=torch.zeros(total, dtype=torch.int64),
-        label_set=Coco80Class,
+        class_set=Coco80Class,
         image_sizes=tuple(ImageSize(width=width, height=height) for width, height in SIZES),
         row_groups=TensorRowGroups.from_counts(torch.tensor(counts), total),
     )

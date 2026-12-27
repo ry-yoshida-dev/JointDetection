@@ -1,0 +1,5 @@
+defaults:
+  - /config/detr/lw_detr@_here_: small_coco
+  - _self_
+
+backend: detector

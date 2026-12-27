@@ -1,0 +1,6 @@
+defaults:
+  - /config/clip_reid@_here_: vit_b16_msmt17
+  - _self_
+
+backend: encoder
+class_names: [person]

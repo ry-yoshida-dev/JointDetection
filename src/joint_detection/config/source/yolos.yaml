@@ -1,0 +1,5 @@
+defaults:
+  - /config/detr/yolos@_here_: small
+  - _self_
+
+backend: detector

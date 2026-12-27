@@ -1,0 +1,9 @@
+defaults:
+  - /config/vision_transformer@_here_: dinov2_small
+  - _self_
+
+backend: encoder
+class_names: []
+encoder:
+  features:
+    is_local_included: false

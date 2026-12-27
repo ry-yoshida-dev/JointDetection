@@ -1,0 +1,5 @@
+defaults:
+  - /config/detr/rf_detr@_here_: medium
+  - _self_
+
+backend: detector

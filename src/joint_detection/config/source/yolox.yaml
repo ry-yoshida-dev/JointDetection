@@ -1,0 +1,5 @@
+defaults:
+  - /config/yolox@_here_: s_coco
+  - _self_
+
+backend: detector

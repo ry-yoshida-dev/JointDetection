@@ -1,0 +1,6 @@
+defaults:
+  - /config/top_down/rtmpose@_here_: dwpose_m_ucoco_256x192
+  - _self_
+
+backend: top_down
+class_names: [person]

@@ -1,0 +1,5 @@
+defaults:
+  - /config/detr/conditional_detr@_here_: resnet_50
+  - _self_
+
+backend: detector

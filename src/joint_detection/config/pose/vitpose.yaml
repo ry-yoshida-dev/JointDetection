@@ -1,0 +1,6 @@
+defaults:
+  - /config/top_down/vitpose@_here_: base
+  - _self_
+
+backend: top_down
+class_names: [person]

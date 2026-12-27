@@ -1,0 +1,2 @@
+backend: from_source
+class_names: [person]

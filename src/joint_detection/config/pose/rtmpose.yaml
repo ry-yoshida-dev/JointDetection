@@ -1,0 +1,6 @@
+defaults:
+  - /config/top_down/rtmpose@_here_: m_body7_256x192
+  - _self_
+
+backend: top_down
+class_names: [person]

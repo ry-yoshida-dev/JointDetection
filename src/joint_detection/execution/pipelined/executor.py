@@ -15,7 +15,7 @@ from .region_lane import Found, RegionLane, Rows
 if TYPE_CHECKING:
     from .parameters import PipelinedParameters
 
-type AnyChannel = Channel[ImageBatch] | Channel[Found] | Channel[Rows]
+type AnyChannel = Channel[ImageBatch] | Channel[Found] | Channel[JointDetectionTensors] | Channel[Rows]
 
 
 @dataclass(frozen=True)
@@ -51,24 +51,26 @@ class PipelinedExecutor(Executor):
         """
         size: int = self.parameters.queue_size
         read: Channel[ImageBatch] = Channel(size)
-        found: Channel[Found] = Channel(size)
+        found: Channel[JointDetectionTensors] = Channel(size)
         embedding: RegionLane | None = None if self.models.embedding is None else RegionLane(size)
         pose: RegionLane | None = None if self.models.pose is None else RegionLane(size)
         lanes: list[RegionLane] = [lane for lane in (embedding, pose) if lane is not None]
         inboxes: list[Channel[Found]] = [lane.found for lane in lanes]
         threads: list[Thread] = [
             self._thread(lambda: self._read(batches, read), None, [read]),
-            self._thread(lambda: self._detect(read, [*inboxes, found]), read, [*inboxes, found]),
+            self._thread(lambda: self._detect(read, inboxes, found), read, [*inboxes, found]),
         ]
         for stage, lane in ((self.models.embedding, embedding), (self.models.pose, pose)):
             if stage is not None and lane is not None:
                 threads.append(self._thread(partial(self._describe, stage, lane), lane.found, [lane.rows]))
-        for thread in threads:
-            thread.start()
+        started: list[Thread] = []
         try:
-            while items := found.take():
+            for thread in threads:
+                thread.start()
+                started.append(thread)
+            while results := found.take():
                 yield self.models.combine(
-                    items[0][1],
+                    results[0],
                     None if embedding is None else embedding.rows.take()[0],
                     None if pose is None else pose.rows.take()[0],
                 )
@@ -80,7 +82,7 @@ class PipelinedExecutor(Executor):
             for lane in lanes:
                 lane.found.cancel()
                 lane.rows.cancel()
-            for thread in threads:
+            for thread in started:
                 thread.join()
 
     @staticmethod
@@ -105,13 +107,16 @@ class PipelinedExecutor(Executor):
             if not read.put(batch):
                 return
 
-    def _detect(self, read: Channel[ImageBatch], outboxes: Sequence[Channel[Found]]) -> None:
+    def _detect(
+        self, read: Channel[ImageBatch], inboxes: Sequence[Channel[Found]], found: Channel[JointDetectionTensors]
+    ) -> None:
         # The source would run on more images one part after another, and the first would only wait for the last.
         limit: int = min(self.parameters.max_batch_size, self.models.source.batch_size)
         while batches := read.take(limit):
             images: SharedImages = SharedImages(batches)
-            item: Found = (images, self.models.detect(images))
-            if not all(outbox.put(item) for outbox in outboxes):
+            result: JointDetectionTensors = self.models.detect(images)
+            # The caller gets no images, so that what waits for it does not keep them on the device.
+            if not (all(inbox.put((images, result)) for inbox in inboxes) and found.put(result)):
                 return
 
     def _describe(self, stage: RegionStage, lane: RegionLane) -> None:

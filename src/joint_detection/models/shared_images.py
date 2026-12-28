@@ -38,9 +38,11 @@ class SharedImages:
         ImageBatch
             RGB images, shared between callers and not to be modified.
         """
+        # Runtimes name one device in two ways, cuda and cuda:0; a tensor there has the full name.
+        resolved: torch.device = torch.empty(0, device=device).device
         with self._lock:
-            images: ImageBatch | None = self._uploads.get(device)
+            images: ImageBatch | None = self._uploads.get(resolved)
             if images is None:
-                images = self._images.to(device)
-                self._uploads[device] = images
+                images = self._images.to(resolved)
+                self._uploads[resolved] = images
             return images

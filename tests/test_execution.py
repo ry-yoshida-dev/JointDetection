@@ -1,7 +1,9 @@
 import threading
 import time
-from collections.abc import Generator, Iterable, Iterator
+import weakref
+from collections.abc import Callable, Generator, Iterable, Iterator
 from itertools import count, pairwise
+from typing import override
 
 import numpy as np
 import pytest
@@ -21,7 +23,7 @@ from joint_detection import (
 )
 from joint_detection.execution import Executor
 from joint_detection.execution.sequential.executor import SequentialExecutor
-from joint_detection.models import JointModels, RegionStage
+from joint_detection.models import JointModels, RegionStage, SharedImages
 
 EMBEDDING: tuple[int, ...] = (8,)
 POSE: tuple[int, ...] = (17, 3)
@@ -336,3 +338,38 @@ def test_a_region_describer_runs_one_call_at_a_time() -> None:
 def test_invalid_parameters(parameters: dict[str, object | None]) -> None:
     with pytest.raises(ValueError):
         ExecutionSettings(mode=ExecutionMode.PIPELINED, parameters=parameters)
+
+
+def test_images_wait_no_longer_than_the_models_need_them() -> None:
+    kept: list[weakref.ref[SharedImages]] = []
+
+    class RememberingBoxSource(StubBoxSource):
+        @override
+        def detect(self, images: SharedImages) -> JointDetectionTensors:
+            kept.append(weakref.ref(images))
+            return super().detect(images)
+
+    models: JointModels = joint_models(True, True, source=RememberingBoxSource())
+    results: Generator[JointDetectionTensors] = pipelined(models, queue_size=3).run(map(frame, [1] * 4))
+    next(results)
+    time.sleep(0.3)
+    # Everything is computed and waits for the caller, who gets no images. Each thread may still hold its last frame.
+    assert len(kept) == 4
+    assert [reference() is None for reference in kept[:3]] == [True] * 3
+    results.close()
+
+
+def test_a_thread_that_cannot_start_leaves_none_behind(monkeypatch: pytest.MonkeyPatch) -> None:
+    start: Callable[[threading.Thread], None] = threading.Thread.start
+    started: list[threading.Thread] = []
+
+    def start_two(thread: threading.Thread) -> None:
+        if len(started) == 2:
+            raise RuntimeError("can't start new thread")
+        started.append(thread)
+        start(thread)
+
+    monkeypatch.setattr(threading.Thread, "start", start_two)
+    with pytest.raises(RuntimeError, match="can't start new thread"):
+        next(endless(joint_models(True, True)))
+    assert not any(thread.is_alive() for thread in started)

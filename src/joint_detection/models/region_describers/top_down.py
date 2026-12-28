@@ -39,8 +39,9 @@ class TopDownRegionDescriber(RegionDescriber):
     @property
     @override
     def batch_size(self) -> int:
-        """Most crops the estimator takes in one call."""
-        return self.estimator.settings.execution.batch_size
+        """Most boxes the estimator takes in one call; the flip test gives it two crops of each."""
+        size: int = self.estimator.settings.execution.batch_size
+        return size // 2 if self.estimator.settings.is_flip_test else size
 
     @override
     def describe(self, images: ImageBatch, detections: PackedDetectionTensors) -> torch.Tensor:

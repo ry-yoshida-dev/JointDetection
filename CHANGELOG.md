@@ -9,6 +9,7 @@ the API.
 
 ### Added
 
+- `JointDetectionTensors.concatenate`, which joins results, and `JointDetectionConfig.check_classes`.
 - Presets `rf_detr_fast`, `osnet_fast` and `vitpose_fast`: float16, and no flip test for the pose. They halve the time of a
   frame on an Apple M4 for 0.6 keypoint AP.
 - Preset `rtmpose_coreml`: RTMPose with Core ML in batches of one size, twice as fast a pipeline on an Apple M4 with the
@@ -25,6 +26,14 @@ the API.
   further calls anyway.
 - **Breaking:** `BoxSource` and `RegionDescriber` have a `batch_size`, which implementations must give.
 - **Breaking:** `BoxSource` has a `device`, which implementations must give.
+- **Breaking:** `JointDetector.detect_images` and `iter_detect` refuse PIL images with more than 8 bits per sample, as
+  ObjectDetection, PoseEstimation and ImageEncoding do. They were shifted or clipped to 8 bits, which turned a float image
+  with values from 0 to 1 black.
+- **Breaking:** a config value that is still `???` is refused. `embedding: ???` ran without embeddings, and
+  `use_policy: ???` without the policy.
+- `JointDetector.detect_images` works on as many images at a time as the `execution.batch_size` of the source, instead of
+  padding all of them to one size and uploading them at once. A source with a batch size of 1 therefore gives the
+  embedding and pose models the detections of one image at a time in sequential execution.
 - An error that only running on several frames together causes is raised, after the results of these frames, instead of
   being hidden by running them one by one.
 
@@ -32,6 +41,13 @@ the API.
 
 - Pipelined execution with a model on MPS no longer aborts the process. It runs the models one after another in the
   thread of the caller, since PyTorch cannot take MPS work from several threads.
+- A pose model with the flip test takes half its `execution.batch_size` of detections in one call; pipelined execution
+  gathered twice as many, so that frames waited for a second call.
+- Results waiting for the caller of pipelined execution no longer keep their images on the device.
+- Embedding or pose only for classes that a detector with the classes of its checkpoint never finds is refused by
+  `JointDetectionConfig.build`, as it already was for a known class set, instead of giving empty rows.
+- Images are uploaded once when one model names its device `cuda` and another `cuda:0`.
+- A thread that cannot be started no longer leaves those started before it running.
 
 ## [0.3.0] - 2026-12-28
 

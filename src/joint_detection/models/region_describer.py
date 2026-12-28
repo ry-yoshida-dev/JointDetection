@@ -42,7 +42,7 @@ class RegionDescriber(ABC):
         Returns
         -------
         int
-            ``execution.batch_size`` of the model's settings.
+            ``execution.batch_size`` of the model's settings, or less if the model takes a box several times.
         """
 
     @abstractmethod

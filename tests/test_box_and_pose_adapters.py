@@ -1,5 +1,6 @@
 """The adapters of ObjectDetection and PoseEstimation, on tiny models whose outputs follow the brightest pixel."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,7 @@ from image_tools import ImageSize
 from license_kit import License
 from object_detection import DETECTOR_PRESETS, ObjectDetector
 from object_detection_format import Coco80Class, PersonClass
-from pose_estimation import COCO_17, BottomUpLoader, RtmoPoseEstimator, TopDownLoader
+from pose_estimation import COCO_17, BottomUpLoader, RtmoPoseEstimator, TopDownLoader, TopDownSettings
 from scene import DOTS, SIZES, boxes_around_dots, shared_images
 from tiny_models import OneBoxDetector, dot_rtmo, dot_rtmpose
 
@@ -54,3 +55,10 @@ def test_top_down_keypoints_are_in_image_pixels(tmp_path: Path) -> None:
     assert (keypoints[:, 0, 2] == 0.5).all()
     assert (keypoints[:, -1] == 0.0).all()
     assert model.describe(shared_images().on(model.device), boxes_around_dots((0, 0))).shape == (0, 17, 3)
+
+
+@pytest.mark.parametrize(("is_flip_test", "expected"), [(False, 16), (True, 8)])
+def test_mirrored_crops_count_in_the_batch_size(is_flip_test: bool, expected: int, tmp_path: Path) -> None:
+    settings: TopDownSettings = replace(dot_rtmpose(tmp_path), is_flip_test=is_flip_test)
+    assert settings.execution.batch_size == 16
+    assert TopDownRegionDescriber(TopDownLoader.load(settings)).batch_size == expected

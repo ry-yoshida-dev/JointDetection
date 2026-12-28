@@ -23,11 +23,12 @@ class PipelinedParameters(ExecutionParameters):
     max_batch_size : int
         Most consecutive frames the source takes at once. Only frames already waiting are taken together, so a live
         stream the models keep up with is never delayed. The source never takes more than the
-        ``execution.batch_size`` of its own settings, which has to be raised as well where it is 1.
+        ``execution.batch_size`` of its own settings, which has to be raised as well where it is 1. If a model fails on
+        one of the frames taken together, none of them gives a result.
     is_region_batched : bool
         Whether embedding and pose, each on its own, run once on the detections of the frames that already wait in
-        front of them, as many as fit in one call of the model: its ``execution.batch_size``, counting detections of
-        every class. No frame waits for others to arrive.
+        front of them, as many as fit in one call of the model: its ``execution.batch_size``, or half of it for a pose
+        model with the flip test, counting detections of every class. No frame waits for others to arrive.
 
     Notes
     -----

@@ -49,8 +49,9 @@ def test_batch_is_the_sequence_of_its_images() -> None:
     part: JointDetectionBatch = batch[1:]
     assert len(part) == 2
     np.testing.assert_array_equal(part.embeddings, batch.embeddings[2:])
-    with pytest.raises(IndexError):
-        batch[3]
+    for outside in (3, -4):
+        with pytest.raises(IndexError):
+            batch[outside]
 
 
 def test_asking_for_what_is_not_configured() -> None:
@@ -73,4 +74,5 @@ def test_images_are_uploaded_once_per_device() -> None:
     images: SharedImages = SharedImages([frame(1), frame(2)])
     meta: torch.device = torch.device("meta")
     assert images.on(meta) is images.on(meta)
+    assert images.on(torch.device("meta", 0)) is images.on(meta)
     assert len(images.on(meta)) == 2

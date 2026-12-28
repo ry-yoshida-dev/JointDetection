@@ -1,6 +1,6 @@
-from collections.abc import Generator, Iterable, Sequence
+from collections.abc import Generator, Iterable, Iterator, Sequence
 
-from image_container import ChannelOrder, ImageBatch, ImageInput
+from image_container import ChannelOrder, HighBitDepth, ImageBatch, ImageInput
 from license_kit import LicenseExpression
 from object_detection import ClassSet
 
@@ -72,7 +72,9 @@ class JointDetector:
 
     def detect_images(self, images: ImageBatch | Sequence[ImageInput]) -> JointDetectionTensors:
         """
-        Process images together, as one batch.
+        Process images, as many at a time as the ``execution.batch_size`` of the source.
+
+        Only the images being worked on are converted and on the device, not all of them.
 
         Parameters
         ----------
@@ -87,12 +89,16 @@ class JointDetector:
         Raises
         ------
         ValueError
-            If there are no images, or a batch is not RGB.
+            If there are no images, a batch is not RGB, or a PIL image has more than 8 bits per sample, which nobody
+            told how to scale.
         """
         if len(images) == 0:
             raise ValueError("at least one image is needed.")
-        (result,) = self._executor.run([self._rgb(images)])
-        return result
+        size: int = self._models.source.batch_size
+        batches: Iterator[ImageBatch] = (
+            self._rgb(images[start : start + size]) for start in range(0, len(images), size)
+        )
+        return JointDetectionTensors.concatenate(list(self._executor.run(batches)))
 
     def iter_detect(self, frames: Iterable[ImageInput]) -> Generator[JointDetectionTensors]:
         """
@@ -100,14 +106,14 @@ class JointDetector:
 
         Each result holds one frame, or several consecutive ones when pipelined execution batches frames that wait
         (``max_batch_size``); ``to_batch`` gives the sequence of its frames either way. An error of ``frames`` or of
-        a model is raised after the results of the frames before it. Closing the generator early, e.g. with
-        ``contextlib.closing``, or dropping it stops the models.
+        a model is raised after the results of the frames before it, except those the source took together with the
+        failing one. Closing the generator early, e.g. with ``contextlib.closing``, or dropping it stops the models.
 
         Parameters
         ----------
         frames : Iterable[ImageInput]
-            PIL images or image containers of any sizes. Pipelined execution reads them in a thread of its own, a few
-            frames ahead, and waits for a read in progress when closed.
+            8-bit PIL images or image containers of any sizes. Pipelined execution reads them in a thread of its own, a
+            few frames ahead, and waits for a read in progress when closed.
 
         Returns
         -------
@@ -119,7 +125,7 @@ class JointDetector:
     @staticmethod
     def _rgb(images: ImageBatch | Sequence[ImageInput]) -> ImageBatch:
         if not isinstance(images, ImageBatch):
-            return ImageBatch.from_inputs(images)
+            return ImageBatch.from_inputs(images, high_bit_depth=HighBitDepth.RAISE)
         if images.channel_order is not ChannelOrder.RGB:
             raise ValueError(f"a batch must be RGB. got {images.channel_order}")
         return images

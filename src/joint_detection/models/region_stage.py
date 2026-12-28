@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from threading import Lock
 
 import torch
-from inference_engine import WidestFloat
+from inference_engine import widest_float_dtype
 from license_kit import LicenseExpression
 from object_detection import PackedDetectionTensors
 
@@ -65,7 +65,7 @@ class RegionStage:
         if len(values) != len(selected):
             raise ValueError(f"the model described {len(values)} of {len(selected)} detections.")
         if values.dtype == torch.float64:  # Not every device of the detections has it, e.g. MPS.
-            values = values.to(WidestFloat.of(detections.device))
+            values = values.to(widest_float_dtype(detections.device))
         values = values.to(detections.device)
         is_present: torch.Tensor = torch.ones(len(selected), dtype=torch.bool, device=values.device)
         if rows is None:

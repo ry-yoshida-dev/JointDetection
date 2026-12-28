@@ -7,6 +7,8 @@ the API.
 
 ## [Unreleased]
 
+Needs InferenceEngine 0.6.0, ObjectDetection 0.5.0, PoseEstimation 0.7.0 and ImageEncoding 0.3.0.
+
 ## [0.2.0] - 2026-12-28
 
 ### Changed

@@ -1,6 +1,14 @@
 from collections.abc import Generator, Iterable, Iterator, Sequence
 
-from image_container import ChannelOrder, HighBitDepth, ImageBatch, ImageInput
+import torch
+from image_container import (
+    ChannelOrder,
+    HighBitDepth,
+    ImageBatch,
+    ImageContainer,
+    ImageInput,
+    TensorImageContainer,
+)
 from license_kit import LicenseExpression
 from object_detection import ClassSet
 
@@ -94,6 +102,8 @@ class JointDetector:
         """
         if len(images) == 0:
             raise ValueError("at least one image is needed.")
+        if not isinstance(images, ImageBatch):
+            self._check_bit_depths(images)
         size: int = self._models.source.batch_size
         batches: Iterator[ImageBatch] = (
             self._rgb(images[start : start + size]) for start in range(0, len(images), size)
@@ -123,9 +133,22 @@ class JointDetector:
         return self._executor.run(self._rgb([frame]) for frame in frames)
 
     @staticmethod
+    def _check_bit_depths(images: Sequence[ImageInput]) -> None:
+        # Converting an image finds this too, but only after the models ran on the images before it.
+        for position, image in enumerate(images):
+            if not isinstance(image, ImageContainer) and HighBitDepth.is_high_bit_depth(image):
+                raise ValueError(
+                    f"image {position} is a high-bit-depth image of mode {image.mode}; scale it to 8 bits."
+                )
+
+    @staticmethod
     def _rgb(images: ImageBatch | Sequence[ImageInput]) -> ImageBatch:
         if not isinstance(images, ImageBatch):
-            return ImageBatch.from_inputs(images, high_bit_depth=HighBitDepth.RAISE)
+            # Tensors may be on a device while other images of the same batch are on the host.
+            device: torch.device | None = next(
+                (image.value.device for image in images if isinstance(image, TensorImageContainer)), None
+            )
+            return ImageBatch.from_inputs(images, device=device, high_bit_depth=HighBitDepth.RAISE)
         if images.channel_order is not ChannelOrder.RGB:
             raise ValueError(f"a batch must be RGB. got {images.channel_order}")
         return images

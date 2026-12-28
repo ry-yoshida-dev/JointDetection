@@ -112,7 +112,7 @@ class PipelinedExecutor(Executor):
     ) -> None:
         # The source would run on more images one part after another, and the first would only wait for the last.
         limit: int = min(self.parameters.max_batch_size, self.models.source.batch_size)
-        while batches := read.take(limit):
+        while batches := read.take(limit, len):
             images: SharedImages = SharedImages(batches)
             result: JointDetectionTensors = self.models.detect(images)
             # The caller gets no images, so that what waits for it does not keep them on the device.

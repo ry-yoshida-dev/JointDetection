@@ -17,7 +17,7 @@ the API.
 
 ### Changed
 
-- Boxes are cropped for the embedding by `ImageEncoder.encode_box_tensors`, which needs ImageEncoding 0.4.0. Frames
+- Boxes are cropped for the embedding by `ImageEncoder.encode_box_tensors`, which needs ImageEncoding 0.5.0. Frames
   in BGR order are converted to RGB for it, instead of being encoded with their channels swapped.
 - Pipelined execution runs embedding and pose once on the detections of all frames that already wait for them, as many as
   fit in one call of the model, instead of once per frame. `execution.parameters.is_region_batched: false` runs them per
@@ -48,6 +48,15 @@ the API.
   `JointDetectionConfig.build`, as it already was for a known class set, instead of giving empty rows.
 - Images are uploaded once when one model names its device `cuda` and another `cuda:0`.
 - A thread that cannot be started no longer leaves those started before it running.
+- `detect_images` with pipelined execution and a `max_batch_size` above 1 gives the source no more images at once than its
+  `execution.batch_size`. It counted groups of images as single ones, so that up to `max_batch_size` times as many were
+  padded to one size and put on the device.
+- `JointDetectionConfig.build` checks the use policy for every model before it downloads or loads the first. An embedding or
+  pose model whose license does not permit the use was refused only after the source was downloaded and loaded. The
+  license of an exported or local ONNX model is still checked when that model is opened.
+- `detect_images` refuses an image with more than 8 bits per sample before any model runs, and names its position, instead of
+  after processing the images before it.
+- Tensor containers on a device and images on the host can be given together. They failed when they came into one batch.
 
 ## [0.3.0] - 2026-12-28
 

@@ -12,14 +12,17 @@ class SharedImages:
     Parameters
     ----------
     batches : Sequence[ImageBatch]
-        RGB images on one device, taken together as one batch.
+        RGB images, taken together as one batch on the device of the first.
     """
 
     def __init__(self, batches: Sequence[ImageBatch]) -> None:
         self._images: ImageBatch = (
             batches[0]
             if len(batches) == 1
-            else ImageBatch.from_tensors([batch[position].value for batch in batches for position in range(len(batch))])
+            else ImageBatch.from_tensors(
+                [batch[position].value for batch in batches for position in range(len(batch))],
+                device=batches[0].device,
+            )
         )
         self._uploads: dict[torch.device, ImageBatch] = {}
         self._lock: Lock = Lock()

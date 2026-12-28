@@ -64,10 +64,8 @@ class JointDetectionConfig:
     def __post_init__(self) -> None:
         if self.pose.backend is PoseBackend.FROM_SOURCE and self.source.bottom_up is None:
             raise ValueError("a detector gives no poses; use a top-down estimator or none.")
-        if self.embedding.encoder is not None:
-            self._check_classes("embedding", self.embedding.class_names)
-        if self.pose.backend is not PoseBackend.NONE:
-            self._check_classes("pose", self.pose.class_names)
+        if self.source.class_set is not None:
+            self.check_classes(self.source.class_set)
 
     @property
     def outputs(self) -> JointOutputs:
@@ -83,6 +81,36 @@ class JointDetectionConfig:
             is_embedding_produced=self.embedding.encoder is not None,
             is_pose_produced=self.pose.backend is not PoseBackend.NONE,
         )
+
+    def check_classes(self, class_set: ClassSet) -> None:
+        """
+        Check that the source can find the classes embeddings and poses are for.
+
+        It runs on construction when the settings tell the class set, and otherwise once the checkpoint of the source is
+        loaded, before the other models are.
+
+        Parameters
+        ----------
+        class_set : ClassSet
+            Class set of the source.
+
+        Raises
+        ------
+        KeyError
+            If a class name is not in the class set.
+        ValueError
+            If the source finds none of the classes a model is for.
+        """
+        found: set[int] = set(class_set.indices_of(self.source.class_names).tolist())
+        for section, names, is_used in (
+            ("embedding", self.embedding.class_names, self.outputs.is_embedding_produced),
+            ("pose", self.pose.class_names, self.outputs.is_pose_produced),
+        ):
+            if not is_used:
+                continue
+            wanted: set[int] = set(class_set.indices_of(names).tolist())
+            if wanted and found and not wanted & found:
+                raise ValueError(f"{section} is for {names}, but the source finds only {self.source.class_names}.")
 
     @classmethod
     def from_config(cls, cfg: DictConfig) -> "JointDetectionConfig":
@@ -108,13 +136,16 @@ class JointDetectionConfig:
         TypeError
             If a section is not a mapping, or a field has a value of another type.
         ValueError
-            If a section has an unknown or missing field or an invalid value, or the combination cannot work.
+            If a section has an unknown or missing field or an invalid value, is still ``???``, or the combination
+            cannot work.
         ModuleNotFoundError
             If the package of a configured model is not installed.
         """
         handler: DictConfigHandler = DictConfigHandler(cfg=cfg)
-        model_downloader: ModelDownloader = handler.build_dataclass(
-            ModelDownloader, key="model_downloader", is_empty_allowed=True
+        model_downloader: ModelDownloader = (
+            handler.build_dataclass(ModelDownloader, "model_downloader")
+            if cls._is_given(cfg, "model_downloader")
+            else ModelDownloader()
         )
         if cls._is_given(cfg, "use_policy"):
             # A dataclass builder does not build an optional nested section, so the policy has a section of its own.
@@ -123,7 +154,9 @@ class JointDetectionConfig:
             source=cls._build_source(cfg),
             embedding=cls._build_embedding(cfg),
             pose=cls._build_pose(cfg),
-            execution=handler.build_dataclass(ExecutionSettings, key="execution", is_empty_allowed=True),
+            execution=handler.build_dataclass(ExecutionSettings, "execution")
+            if cls._is_given(cfg, "execution")
+            else ExecutionSettings(),
             model_downloader=model_downloader,
         )
 
@@ -143,21 +176,13 @@ class JointDetectionConfig:
         KeyError
             If a class name is not in the class set of a detector that takes the classes of its checkpoint.
         ValueError
-            If a model cannot run with its settings, such as on a runtime it does not have.
+            If a model cannot run with its settings, such as on a runtime it does not have, or such a detector never
+            finds the classes embeddings or poses are for.
         """
         from .detector import JointDetector
         from .models import ModelLoader
 
         return JointDetector(ModelLoader.load(self), self)
-
-    def _check_classes(self, section: str, names: tuple[str, ...]) -> None:
-        class_set: ClassSet | None = self.source.class_set
-        if not names or class_set is None:
-            return
-        wanted: set[int] = set(class_set.indices_of(names).tolist())
-        found: set[int] = set(class_set.indices_of(self.source.class_names).tolist())
-        if found and not wanted & found:
-            raise ValueError(f"{section} is for {names}, but the source finds only {self.source.class_names}.")
 
     @classmethod
     def _build_source(cls, cfg: DictConfig) -> SourceSettings:
@@ -216,6 +241,8 @@ class JointDetectionConfig:
 
     @staticmethod
     def _is_given(cfg: DictConfig, key: str) -> bool:
+        if OmegaConf.is_missing(cfg, key):  # Selecting it gives None, as if it had been left out.
+            raise ValueError(f"the value of {key} is missing: it is still ???.")
         return OmegaConf.select(cfg, key) is not None
 
     @staticmethod

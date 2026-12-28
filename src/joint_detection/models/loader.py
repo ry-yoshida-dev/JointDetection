@@ -37,15 +37,11 @@ class ModelLoader:
         KeyError
             If a class name is not in the class set of a detector that takes the classes of its checkpoint.
         ValueError
-            If a model cannot run with its settings.
+            If a model cannot run with its settings, or such a detector never finds the classes embeddings or poses are
+            for.
         """
         source: BoxSource = cls._load_source(config)
-        for names, is_used in (
-            (config.embedding.class_names, config.outputs.is_embedding_produced),
-            (config.pose.class_names, config.outputs.is_pose_produced),
-        ):
-            if is_used:
-                source.class_set.indices_of(names)
+        config.check_classes(source.class_set)
         embedding: RegionStage | None = cls._load_embedding(config)
         if config.pose.top_down is None:
             return JointModels(source, embedding)

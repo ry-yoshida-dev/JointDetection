@@ -159,6 +159,16 @@ def test_unknown_class(config_directory: Path, overrides: tuple[str, ...], messa
         built(config_directory, *overrides)
 
 
+@pytest.mark.parametrize(
+    "key", ["embedding", "embedding.encoder", "pose", "execution", "model_downloader", "use_policy", "source.bottom_up"]
+)
+def test_a_value_left_to_be_filled_in_is_refused(config_directory: Path, key: str) -> None:
+    cfg: DictConfig = OmegaConf.create({"source": composed(config_directory).source})
+    OmegaConf.update(cfg, key, "???")
+    with pytest.raises(ValueError, match=f"{key.split('.')[-1]} is missing"):
+        JointDetectionConfig.from_config(cfg)
+
+
 def test_missing_source() -> None:
     with pytest.raises(KeyError, match="source"):
         JointDetectionConfig.from_config(OmegaConf.create({}))

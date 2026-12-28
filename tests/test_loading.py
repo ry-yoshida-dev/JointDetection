@@ -3,10 +3,12 @@
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
 from image_container import ArrayImageContainer, ChannelOrder
 from image_encoding import EncoderSettings
 from license_kit import UNDECLARED_LICENSE, License
 from numpy import full, uint8
+from object_detection import DetectorSettings
 from pose_estimation import TopDownSettings
 from tiny_models import dot_rtmo, dot_rtmpose, tiny_detector, tiny_encoder
 
@@ -44,6 +46,18 @@ def test_detector_encoder_and_top_down_estimator(tmp_path: Path) -> None:
     assert count > 0
     assert result.embeddings.shape == (count, 16)
     assert result.keypoints.shape == (count, 17, 3)
+
+
+def test_classes_a_checkpoint_never_finds_are_refused(tmp_path: Path) -> None:
+    source: DetectorSettings = tiny_detector(tmp_path / "detector")
+    config: JointDetectionConfig = JointDetectionConfig(
+        source=SourceSettings(
+            detector=replace(source, post_processing=replace(source.post_processing, class_names=("car",)))
+        ),
+        embedding=EmbeddingSettings(encoder=tiny_encoder(tmp_path / "encoder"), class_names=("person",)),
+    )
+    with pytest.raises(ValueError, match="finds only"):
+        config.build()
 
 
 def test_bottom_up_estimator(tmp_path: Path) -> None:

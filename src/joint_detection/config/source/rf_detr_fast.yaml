@@ -1,0 +1,7 @@
+defaults:
+  - rf_detr
+  - _self_
+
+detector:
+  execution:
+    precision: float16

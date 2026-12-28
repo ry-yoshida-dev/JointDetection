@@ -1,0 +1,7 @@
+defaults:
+  - osnet
+  - _self_
+
+encoder:
+  execution:
+    precision: float16

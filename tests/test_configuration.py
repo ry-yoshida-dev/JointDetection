@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from hydra import compose, initialize_config_dir
+from inference_engine import Precision
 from omegaconf import DictConfig, OmegaConf
 
 import joint_detection
@@ -208,3 +209,28 @@ def test_pose_preset_is_chosen_by_name(config_directory: Path) -> None:
     )
     assert config.pose.top_down is not None
     assert config.pose.top_down.input_height == 384
+
+
+def test_fast_presets_change_only_precision_and_flip_test(config_directory: Path) -> None:
+    usual: DictConfig = composed(config_directory, "source=rf_detr", "embedding=osnet", "pose=vitpose")
+    fast: DictConfig = composed(config_directory, "source=rf_detr_fast", "embedding=osnet_fast", "pose=vitpose_fast")
+    assert JointDetectionConfig.from_config(fast) != JointDetectionConfig.from_config(usual)
+    for section in ("source.detector", "embedding.encoder", "pose.top_down"):
+        OmegaConf.update(usual, f"{section}.execution.precision", "float16")
+    OmegaConf.update(usual, "pose.top_down.is_flip_test", False)
+    assert fast == usual
+
+
+def test_fast_presets_keep_the_choice_of_the_model(config_directory: Path) -> None:
+    config: JointDetectionConfig = built(
+        config_directory,
+        "source=rf_detr_fast",
+        "config/detr/rf_detr@source=nano",
+        "pose=vitpose_fast",
+        "config/top_down/vitpose@pose=base_simple",
+    )
+    assert config.source.detector is not None and config.pose.top_down is not None
+    assert config.source.detector.weights.name == "rf-detr-nano"
+    assert config.source.detector.execution.precision is Precision.FLOAT16
+    assert config.pose.top_down.weights.name == "vitpose-base-simple"
+    assert not config.pose.top_down.is_flip_test

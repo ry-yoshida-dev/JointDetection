@@ -118,3 +118,20 @@ tracker.update(Detections(found.xyxy, found.confidences, found.class_indices, fr
 ### Speed
 
 Pipelined execution reaches the rate of the slowest model instead of the sum of all, as long as the models do not wait for the same processor. With stages of fixed duration (detector 20 ms, embedding 15 ms, pose 25 ms) it gives 35 frames per second instead of 14, and frames arriving at 30 per second leave after 58 ms, while sequential execution falls behind without limit. Models sharing one GPU compete for it, so the gain there is only the time the GPU would otherwise idle, and can be nothing. On Apple Silicon (MPS) `pipelined` runs the models one after another like `sequential`, because PyTorch aborts when several threads use MPS; for the same reason, run one stream at a time there. When frames come faster than the models run, the queues fill and each frame waits longer than in sequential execution: read a live camera at a rate the models reach. Embedding and pose run once on the detections of all frames that already wait for them, as many as fit in the `execution.batch_size` of the model; `execution.parameters.is_region_batched=false` turns this off. `execution.parameters.max_batch_size` lets the source take frames that already wait together too, up to the `execution.batch_size` of the detector, which is 1 in some presets. Neither ever waits for more frames.
+
+The presets `rf_detr_fast`, `osnet_fast` and `vitpose_fast` run in float16, which needs a GPU, and `vitpose_fast` skips the flip test:
+
+```bash
+python app.py source=rf_detr_fast embedding=osnet_fast pose=vitpose_fast
+```
+
+Together they halve the time of a frame with 10 detections, from 333 to about 160 ms on an Apple M4 (RF-DETR nano, OSNet, ViTPose base-simple). On 400 images of COCO val2017:
+
+| Model | Usual | Fast |
+| ----- | ----- | ---- |
+| ViTPose base-simple, keypoint AP in true boxes | 79.5 | 78.9 |
+| ViTPose++ base, keypoint AP in true boxes | 81.4 | 80.8 |
+| RF-DETR nano, person box AP | 61.2 | 61.2 |
+| OSNet, mean cosine similarity to the usual embedding | 1 | 0.99998 |
+
+The loss in pose comes from the flip test; float16 alone changes at most 0.1 AP. For any other model that PyTorch runs, set `execution.precision=float16` in its section, and `pose.top_down.is_flip_test=false` for any top-down estimator.

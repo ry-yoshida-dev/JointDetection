@@ -7,6 +7,11 @@ the API.
 
 ## [Unreleased]
 
+### Added
+
+- Presets `rf_detr_fast`, `osnet_fast` and `vitpose_fast`: float16, and no flip test for the pose. They halve the time of a
+  frame on an Apple M4 for 0.6 keypoint AP.
+
 ### Changed
 
 - Boxes are cropped for the embedding by `ImageEncoder.encode_box_tensors`, which needs ImageEncoding 0.4.0. Frames

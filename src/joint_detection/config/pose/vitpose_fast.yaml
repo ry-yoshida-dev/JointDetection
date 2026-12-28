@@ -1,0 +1,8 @@
+defaults:
+  - vitpose
+  - _self_
+
+top_down:
+  is_flip_test: false
+  execution:
+    precision: float16

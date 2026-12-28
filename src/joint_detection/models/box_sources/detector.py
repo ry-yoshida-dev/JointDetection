@@ -35,6 +35,12 @@ class DetectorBoxSource(BoxSource):
         """License of the detector's weights."""
         return self.detector.license
 
+    @property
+    @override
+    def batch_size(self) -> int:
+        """Most images the detector takes in one call."""
+        return self.detector.settings.execution.batch_size
+
     @override
     def detect(self, images: SharedImages) -> JointDetectionTensors:
         """Find the boxes. The host waits once, for the number of detections."""

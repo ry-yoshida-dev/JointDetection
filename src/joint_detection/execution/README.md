@@ -2,7 +2,7 @@
 
 ## Overview
 
-How the models of a configuration run over a stream of images. The results are the same for every mode, in frame order.
+How the models of a configuration run over a stream of images. The results are the same for every mode, in frame order, up to the rounding that batching changes.
 
 ## Components
 

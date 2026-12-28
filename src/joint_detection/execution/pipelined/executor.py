@@ -1,4 +1,4 @@
-from collections.abc import Callable, Generator, Iterable, Sequence
+from collections.abc import Callable, Generator, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from functools import partial
 from threading import Thread
@@ -24,8 +24,9 @@ class PipelinedExecutor(Executor):
     Runs the reader, the source and each configured region describer in a thread of its own, joined by bounded channels.
 
     The source sends what it found to the region describers and to the caller, and goes on with the next frames. Every
-    thread keeps the order of its input, so the caller only takes one item from each channel to complete a result. A
-    model that is not configured has no thread and no channel.
+    thread keeps the order of its input. A region describer gives one item for each it took, even if it ran the model
+    on several at once, so the caller only takes one item from each channel to complete a result. A model that is not
+    configured has no thread and no channel.
 
     Every thread issues its work on the default CUDA stream, which PyTorch gives to all threads, so the work of one
     model is ordered after the work its inputs come from without further synchronization.
@@ -71,6 +72,8 @@ class PipelinedExecutor(Executor):
                     None if embedding is None else embedding.rows.take()[0],
                     None if pose is None else pose.rows.take()[0],
                 )
+            for lane in lanes:
+                lane.rows.take()  # Empty by now, but raises an error that came after the last rows.
         finally:
             read.cancel()
             found.cancel()
@@ -103,15 +106,40 @@ class PipelinedExecutor(Executor):
                 return
 
     def _detect(self, read: Channel[ImageBatch], outboxes: Sequence[Channel[Found]]) -> None:
-        while batches := read.take(self.parameters.max_batch_size):
+        # The source would run on more images one part after another, and the first would only wait for the last.
+        limit: int = min(self.parameters.max_batch_size, self.models.source.batch_size)
+        while batches := read.take(limit):
             images: SharedImages = SharedImages(batches)
             item: Found = (images, self.models.detect(images))
             if not all(outbox.put(item) for outbox in outboxes):
                 return
 
-    @staticmethod
-    def _describe(stage: RegionStage, lane: RegionLane) -> None:
-        while items := lane.found.take():
-            images, result = items[0]
-            if not lane.rows.put(stage.run(images, result.detections)):
+    def _describe(self, stage: RegionStage, lane: RegionLane) -> None:
+        while items := self._take_regions(stage, lane):
+            if not all(lane.rows.put(rows) for rows in self._described(stage, items)):
                 return
+
+    def _take_regions(self, stage: RegionStage, lane: RegionLane) -> list[Found]:
+        if not self.parameters.is_region_batched:
+            return lane.found.take()
+        # Detections of every class count: the number the model runs on is known only on their device.
+        return lane.found.take(stage.model.batch_size, lambda item: len(item[1].detections))
+
+    @staticmethod
+    def _described(stage: RegionStage, items: Sequence[Found]) -> Iterator[Rows]:
+        try:
+            together: list[Rows] = stage.run_together(
+                [images for images, _ in items], [result.detections for _, result in items]
+            )
+        except Exception as raised:
+            if len(items) == 1:
+                raise
+            error: Exception = raised
+        else:
+            yield from together
+            return
+        # One item at a time, so that those before the failing one still reach the caller.
+        for images, result in items:
+            yield stage.run(images, result.detections)
+        # No single item is at fault, so running them together is: hiding that would silently lose the batching.
+        raise error

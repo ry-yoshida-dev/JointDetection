@@ -20,8 +20,18 @@ class PipelinedParameters(ExecutionParameters):
         duration, but let a reader faster than the models run further ahead, which adds latency.
     max_batch_size : int
         Most consecutive frames the source takes at once. Only frames already waiting are taken together, so a live
-        stream the models keep up with is never delayed; embedding and pose then work on the same batch. Batching
-        changes the arithmetic of a model by rounding, which can move a keypoint of very low confidence far.
+        stream the models keep up with is never delayed. The source never takes more than the
+        ``execution.batch_size`` of its own settings, which has to be raised as well where it is 1.
+    is_region_batched : bool
+        Whether embedding and pose, each on its own, run once on the detections of the frames that already wait in
+        front of them, as many as fit in one call of the model: its ``execution.batch_size``, counting detections of
+        every class. No frame waits for others to arrive.
+
+    Notes
+    -----
+    Batching changes the arithmetic of a model by rounding, which can move a keypoint of very low confidence far, and
+    which frames wait depends on timing. For results that repeat exactly, keep ``max_batch_size`` 1 and set
+    ``is_region_batched`` to False.
 
     Raises
     ------
@@ -31,6 +41,7 @@ class PipelinedParameters(ExecutionParameters):
 
     queue_size: int = 2
     max_batch_size: int = 1
+    is_region_batched: bool = True
 
     def __post_init__(self) -> None:
         if self.queue_size <= 0 or self.max_batch_size <= 0:

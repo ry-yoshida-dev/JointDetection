@@ -13,6 +13,15 @@ def test_take_gives_only_what_waits() -> None:
     assert channel.take(5) == [2]
 
 
+def test_take_keeps_to_a_total_size() -> None:
+    channel: Channel[int] = Channel(6)
+    for item in (9, 2, 0, 3, 1):
+        assert channel.put(item)
+    assert channel.take(5, lambda item: item) == [9]
+    assert channel.take(5, lambda item: item) == [2, 0, 3]
+    assert channel.take(5, lambda item: item) == [1]
+
+
 def test_error_arrives_after_the_items_before_it() -> None:
     channel: Channel[int] = Channel(4)
     channel.put(1)

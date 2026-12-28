@@ -162,6 +162,54 @@ def test_waiting_frames_are_batched_in_order() -> None:
     assert max(source.batch_sizes) <= 4
 
 
+def test_source_takes_no_more_frames_than_its_model() -> None:
+    source: StubBoxSource = StubBoxSource(seconds=0.01, batch_size=2)
+    executing: Executor = pipelined(joint_models(False, False, source=source), queue_size=4, max_batch_size=4)
+    assert len(frames_of(executing.run(frame(1) for _ in range(12)))) == 12
+    assert max(source.batch_sizes) == 2
+
+
+def test_waiting_detections_are_described_together() -> None:
+    values: list[int] = [2, 3, 0, 1, 7, 2, 2, 0, 1, 3, 2, 1]
+    model: StubRegionDescriber = StubRegionDescriber(EMBEDDING, seconds=0.03, batch_size=5)
+    models: JointModels = JointModels(StubBoxSource(), RegionStage(model, ()))
+    results: list[JointDetectionResult] = frames_of(pipelined(models, queue_size=4).run(map(frame, values)))
+    assert sum(model.image_counts) == len(values)
+    assert max(model.image_counts) > 1
+    # Only the frame of seven, which is over the limit by itself, exceeds it.
+    assert [count for count in model.box_counts if count > 5] == [7]
+    assert_same(results, sequential_frames(models, values))
+
+
+def test_detections_are_described_per_frame_when_asked() -> None:
+    model: StubRegionDescriber = StubRegionDescriber(EMBEDDING, seconds=0.01)
+    models: JointModels = JointModels(StubBoxSource(), RegionStage(model, ()))
+    list(pipelined(models, queue_size=4, is_region_batched=False).run(map(frame, range(8))))
+    assert model.image_counts == [1] * 8
+
+
+def test_error_of_describing_together_alone_is_raised(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(*_: object) -> None:
+        raise AttributeError("no concatenate")
+
+    monkeypatch.setattr("object_detection.PackedDetectionTensors.concatenate", fail)
+    model: StubRegionDescriber = StubRegionDescriber(EMBEDDING, seconds=0.03)
+    models: JointModels = JointModels(StubBoxSource(), RegionStage(model, ()))
+    with pytest.raises(AttributeError, match="no concatenate"):
+        list(pipelined(models, queue_size=8).run(map(frame, [1] * 8)))
+
+
+def test_error_in_detections_described_together_follows_the_results_before_it() -> None:
+    model: StubRegionDescriber = StubRegionDescriber(EMBEDDING, seconds=0.03, failing_value=5)
+    models: JointModels = JointModels(StubBoxSource(), RegionStage(model, ()))
+    results: list[int] = []
+    with pytest.raises(RuntimeError, match="failed"):
+        for result in pipelined(models, queue_size=8).run(map(frame, range(1, 9))):
+            results.append(len(result.detections))
+    assert results == [1, 2, 3, 4]
+    assert max(model.image_counts) > 1
+
+
 def test_live_stream_is_never_held_back() -> None:
     source: StubBoxSource = StubBoxSource()
     arrived: list[float] = []
@@ -258,7 +306,7 @@ def test_streams_share_the_models() -> None:
 
 def test_a_region_describer_runs_one_call_at_a_time() -> None:
     model: StubRegionDescriber = StubRegionDescriber(EMBEDDING, seconds=0.005)
-    executing: Executor = pipelined(JointModels(StubBoxSource(), RegionStage(model, ())))
+    executing: Executor = pipelined(JointModels(StubBoxSource(), RegionStage(model, ())), is_region_batched=False)
     threads: list[threading.Thread] = [
         threading.Thread(target=lambda: list(executing.run(map(frame, range(5))))) for _ in range(3)
     ]

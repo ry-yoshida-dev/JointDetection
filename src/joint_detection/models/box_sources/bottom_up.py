@@ -42,6 +42,12 @@ class BottomUpBoxSource(BoxSource):
         """License of the estimator's weights."""
         return self.estimator.license
 
+    @property
+    @override
+    def batch_size(self) -> int:
+        """Most images the estimator takes in one call."""
+        return self.estimator.settings.execution.batch_size
+
     @override
     def detect(self, images: SharedImages) -> JointDetectionTensors:
         """Find the persons. The host waits once, for their number."""

@@ -7,6 +7,19 @@ the API.
 
 ## [Unreleased]
 
+### Changed
+
+- Boxes are cropped for the embedding by `ImageEncoder.encode_box_tensors`, which needs ImageEncoding 0.4.0. Frames
+  in BGR order are converted to RGB for it, instead of being encoded with their channels swapped.
+- Pipelined execution runs embedding and pose once on the detections of all frames that already wait for them, as many as
+  fit in one call of the model, instead of once per frame. `execution.parameters.is_region_batched: false` runs them per
+  frame as before. Needs ObjectDetection 0.6.0.
+- The source takes no more waiting frames together than its own `execution.batch_size`, since it would run on the rest in
+  further calls anyway.
+- **Breaking:** `BoxSource` and `RegionDescriber` have a `batch_size`, which implementations must give.
+- An error that only running on several frames together causes is raised, after the results of these frames, instead of
+  being hidden by running them one by one.
+
 ## [0.3.0] - 2026-12-28
 
 Needs InferenceEngine 0.6.0, ObjectDetection 0.5.0, PoseEstimation 0.7.0 and ImageEncoding 0.3.0.

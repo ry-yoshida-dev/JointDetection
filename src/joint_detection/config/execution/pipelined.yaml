@@ -2,3 +2,4 @@ mode: pipelined
 parameters:
   queue_size: 2
   max_batch_size: 1
+  is_region_batched: true

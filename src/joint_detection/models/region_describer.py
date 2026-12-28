@@ -33,6 +33,18 @@ class RegionDescriber(ABC):
             With the terms of their training datasets.
         """
 
+    @property
+    @abstractmethod
+    def batch_size(self) -> int:
+        """
+        Most boxes the model takes in one call; more are divided among several calls.
+
+        Returns
+        -------
+        int
+            ``execution.batch_size`` of the model's settings.
+        """
+
     @abstractmethod
     def describe(self, images: ImageBatch, detections: PackedDetectionTensors) -> torch.Tensor:
         """

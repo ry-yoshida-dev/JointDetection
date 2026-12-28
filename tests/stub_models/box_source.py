@@ -18,7 +18,15 @@ from joint_detection.models import BoxSource, SharedImages
 class StubBoxSource(BoxSource):
     """Finds as many boxes in an image as its first pixel says, alternately a person and a car."""
 
-    def __init__(self, *, seconds: float = 0.0, is_posed: bool = False, failing_value: int | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        seconds: float = 0.0,
+        is_posed: bool = False,
+        failing_value: int | None = None,
+        batch_size: int = 16,
+    ) -> None:
+        self._batch_size: int = batch_size
         self.seconds: float = seconds
         self.is_posed: bool = is_posed
         self.failing_value: int | None = failing_value
@@ -33,6 +41,11 @@ class StubBoxSource(BoxSource):
     @override
     def license(self) -> LicenseExpression:
         return License.MIT
+
+    @property
+    @override
+    def batch_size(self) -> int:
+        return self._batch_size
 
     @override
     def detect(self, images: SharedImages) -> JointDetectionTensors:

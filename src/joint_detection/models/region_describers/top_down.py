@@ -36,6 +36,12 @@ class TopDownRegionDescriber(RegionDescriber):
         """License of the estimator's weights."""
         return self.estimator.license
 
+    @property
+    @override
+    def batch_size(self) -> int:
+        """Most crops the estimator takes in one call."""
+        return self.estimator.settings.execution.batch_size
+
     @override
     def describe(self, images: ImageBatch, detections: PackedDetectionTensors) -> torch.Tensor:
         """Estimate the pose in every box, without the host waiting for the device."""

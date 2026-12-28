@@ -1,4 +1,6 @@
+from collections.abc import Sequence
 from dataclasses import dataclass, field
+from itertools import accumulate, pairwise
 from threading import Lock
 
 import torch
@@ -75,3 +77,33 @@ class RegionStage:
             values.new_zeros(shape).index_copy(0, rows, values),
             is_present.new_zeros(len(detections)).index_copy(0, rows, is_present),
         )
+
+    def run_together(
+        self, images: Sequence[SharedImages], detections: Sequence[PackedDetectionTensors]
+    ) -> list[AlignedRows[torch.Tensor, torch.Tensor]]:
+        """
+        Describe the detections of several batches in one run of the model.
+
+        Parameters
+        ----------
+        images : Sequence[SharedImages]
+            Images of each batch.
+        detections : Sequence[PackedDetectionTensors]
+            Every detection of each batch, on one device.
+
+        Returns
+        -------
+        list[AlignedRows[torch.Tensor, torch.Tensor]]
+            What ``run`` gives for each batch, up to rounding.
+        """
+        if len(images) == 1:
+            return [self.run(images[0], detections[0])]
+        described: AlignedRows[torch.Tensor, torch.Tensor] = self.run(
+            SharedImages([batch.on(self.model.device) for batch in images]),
+            PackedDetectionTensors.concatenate(detections),
+        )
+        ends: list[int] = list(accumulate(len(part) for part in detections))
+        return [
+            AlignedRows(described.values[start:end], described.is_present[start:end])
+            for start, end in pairwise([0, *ends])
+        ]

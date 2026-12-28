@@ -97,13 +97,13 @@ class JointDetector:
         Raises
         ------
         ValueError
-            If there are no images, a batch is not RGB, or a PIL image has more than 8 bits per sample, which nobody
-            told how to scale.
+            If there are no images, a batch is not RGB, an image has no pixels, or a PIL image has more than 8 bits per
+            sample, which nobody told how to scale.
         """
         if len(images) == 0:
             raise ValueError("at least one image is needed.")
         if not isinstance(images, ImageBatch):
-            self._check_bit_depths(images)
+            self._check_images(images)
         size: int = self._models.source.batch_size
         batches: Iterator[ImageBatch] = (
             self._rgb(images[start : start + size]) for start in range(0, len(images), size)
@@ -123,19 +123,29 @@ class JointDetector:
         ----------
         frames : Iterable[ImageInput]
             8-bit PIL images or image containers of any sizes. Pipelined execution reads them in a thread of its own, a
-            few frames ahead, and waits for a read in progress when closed.
+            few frames ahead, and waits for a read in progress when closed. Frames are copied as they are read, so
+            one buffer may be filled again for every frame.
 
         Returns
         -------
         Generator[JointDetectionTensors]
             Results in frame order.
         """
-        return self._executor.run(self._rgb([frame]) for frame in frames)
+        return self._executor.run(self._rgb([self._owned(frame)]) for frame in frames)
 
     @staticmethod
-    def _check_bit_depths(images: Sequence[ImageInput]) -> None:
+    def _owned(frame: ImageInput) -> ImageInput:
+        # The only input a batch of one shares memory with, while pipelined execution reads on into the same buffer.
+        if isinstance(frame, TensorImageContainer) and frame.channel_order is ChannelOrder.RGB:
+            return TensorImageContainer(frame.value.clone(), frame.channel_order)
+        return frame
+
+    @staticmethod
+    def _check_images(images: Sequence[ImageInput]) -> None:
         # Converting an image finds this too, but only after the models ran on the images before it.
         for position, image in enumerate(images):
+            if 0 in image.size:
+                raise ValueError(f"image {position} has no pixels. got size {image.size}")
             if not isinstance(image, ImageContainer) and HighBitDepth.is_high_bit_depth(image):
                 raise ValueError(
                     f"image {position} is a high-bit-depth image of mode {image.mode}; scale it to 8 bits."

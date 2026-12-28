@@ -1,13 +1,15 @@
 """``JointDetector`` on stub models."""
 
+from collections.abc import Iterator
+
 import numpy as np
 import pytest
 import torch
 from image_container import ArrayImageContainer, ChannelOrder, ImageBatch, TensorImageContainer
 from object_detection import DETECTOR_PRESETS
 from PIL import Image
-from stub_models import StubBoxSource
-from test_execution import joint_models
+from stub_models import StubBoxSource, StubRegionDescriber
+from test_execution import EMBEDDING, joint_models
 
 from joint_detection import (
     ExecutionMode,
@@ -17,7 +19,7 @@ from joint_detection import (
     JointDetector,
     SourceSettings,
 )
-from joint_detection.models import SharedImages
+from joint_detection.models import JointModels, RegionStage, SharedImages
 
 
 def joint_detector(source: StubBoxSource, mode: ExecutionMode) -> JointDetector:
@@ -92,6 +94,45 @@ def test_a_refused_image_is_named_before_any_model_runs() -> None:
     with pytest.raises(ValueError, match="image 2 is a high-bit-depth image"):
         joint_detector(source, ExecutionMode.SEQUENTIAL).detect_images([image(1), image(2), deep])
     assert source.batch_sizes == []
+
+
+def test_an_image_without_pixels_is_named_before_any_model_runs() -> None:
+    source: StubBoxSource = StubBoxSource(batch_size=1)
+    with pytest.raises(ValueError, match="image 1 has no pixels"):
+        joint_detector(source, ExecutionMode.SEQUENTIAL).detect_images([image(1), Image.new("RGB", (0, 5))])
+    assert source.batch_sizes == []
+
+
+@pytest.mark.parametrize("mode", ExecutionMode)
+@pytest.mark.parametrize("order", [ChannelOrder.RGB, ChannelOrder.BGR])
+def test_a_frame_buffer_may_be_filled_again(mode: ExecutionMode, order: ChannelOrder) -> None:
+    buffer: torch.Tensor = torch.zeros((3, 20, 30), dtype=torch.uint8)
+
+    def frames() -> Iterator[TensorImageContainer]:
+        for value in range(1, 9):
+            buffer.fill_(value)
+            yield TensorImageContainer(buffer, order)
+
+    detector: JointDetector = joint_detector(StubBoxSource(seconds=0.01), mode)
+    results: list[JointDetectionBatch] = [result.to_batch() for result in detector.iter_detect(frames())]
+    assert [len(result.detections.class_indices) for result in results] == list(range(1, 9))
+    assert [float(result.embeddings[0, 0]) for result in results] == [100.0 * value + 1.0 for value in range(1, 9)]
+
+
+@pytest.mark.parametrize(("batch_size", "queue_size", "most"), [(4, 4, 4), (2, 4, 4), (1, 3, 3), (8, 2, 8)])
+def test_images_described_together_are_bounded(batch_size: int, queue_size: int, most: int) -> None:
+    # Few detections, so that the batch size of the region describer alone would let every waiting image through.
+    model: StubRegionDescriber = StubRegionDescriber(EMBEDDING, seconds=0.02)
+    models: JointModels = JointModels(StubBoxSource(batch_size=batch_size), RegionStage(model, ()))
+    config: JointDetectionConfig = JointDetectionConfig(
+        source=SourceSettings(detector=DETECTOR_PRESETS.load("detr/rf_detr/nano")),
+        execution=ExecutionSettings(parameters={"queue_size": queue_size}),
+    )
+    images: list[ArrayImageContainer] = [image(position % 2) for position in range(32)]
+    batch: JointDetectionBatch = JointDetector(models, config).detect_images(images).to_batch()
+    assert [len(result) for result in batch] == [position % 2 for position in range(32)]
+    assert sum(model.image_counts) == 32
+    assert max(model.image_counts) == most
 
 
 @pytest.mark.skipif(not torch.backends.mps.is_available(), reason="needs a second device")

@@ -57,6 +57,14 @@ the API.
 - `detect_images` refuses an image with more than 8 bits per sample before any model runs, and names its position, instead of
   after processing the images before it.
 - Tensor containers on a device and images on the host can be given together. They failed when they came into one batch.
+- `iter_detect` copies RGB tensor frames as it reads them. Pipelined execution gave the results of later frames when the
+  caller filled one tensor again for every frame.
+- `detect_images` with pipelined execution gives the embedding and pose models no more images at once than the
+  `execution.batch_size` of the source, or `queue_size` if that is larger. Up to `queue_size` times as many were copied and
+  padded to one size.
+- `JointDetectionTensors.to_batch` copies on the CPU too. Changing its keypoints, embeddings or masks changed the result
+  it was made from.
+- `detect_images` refuses an image without pixels before any model runs, and names its position.
 
 ## [0.3.0] - 2026-12-28
 

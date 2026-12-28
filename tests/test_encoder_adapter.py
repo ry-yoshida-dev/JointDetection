@@ -18,10 +18,13 @@ def test_encoder_encodes_the_crop_of_each_box(is_l2_normalized: bool, tmp_path: 
     model: EncoderRegionDescriber = EncoderRegionDescriber(encoder, is_l2_normalized=is_l2_normalized)
     images: ImageBatch = shared_images().on(model.device)
     features: torch.Tensor = model.describe(images, boxes_around_dots())
-    x, y = DOTS[0]
-    crop: torch.Tensor = images[0].value[:, y - 50 : y + 50, x - 50 : x + 50]
-    expected: ImageFeatures[torch.Tensor] = encoder.encode_tensors([crop])
-    torch.testing.assert_close(
-        features[:1], expected.l2_normalized_global_feature if is_l2_normalized else expected.global_feature
-    )
+    assert len(features) == len(DOTS)
+    for position, (x, y) in enumerate(DOTS):
+        # The second box reaches beyond the left and the bottom edge of its image.
+        crop: torch.Tensor = images[position].value[:, y - 50 : y + 50, max(x - 50, 0) : x + 50]
+        expected: ImageFeatures[torch.Tensor] = encoder.encode_tensors([crop])
+        torch.testing.assert_close(
+            features[position : position + 1],
+            expected.l2_normalized_global_feature if is_l2_normalized else expected.global_feature,
+        )
     assert model.describe(images, boxes_around_dots((0, 0))).shape == (0, 16)

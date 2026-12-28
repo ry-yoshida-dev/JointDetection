@@ -21,10 +21,10 @@ The package holds no models, tracking or drawing.
 ## Installation
 
 ```bash
-pip install "joint-detection[pose,embedding]" --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/
+uv pip install "joint-detection[pose,embedding]" --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/
 ```
 
-`[pose]` installs PoseEstimation, for `pose` and for the `rtmo` source; `[embedding]` installs ImageEncoding. The sources `yolox` and `rtmdet` also need `object-detection[onnx]`, and `ultralytics` needs `object-detection[ultralytics]`, whose library and weights are under AGPL-3.0. Leave out what is not used. From a checkout, use `pip install ".[pose,embedding]"`.
+`[pose]` installs PoseEstimation, for `pose` and for the `rtmo` source; `[embedding]` installs ImageEncoding. The sources `yolox` and `rtmdet` also need `object-detection[onnx]`, and `ultralytics` needs `object-detection[ultralytics]`, whose library and weights are under AGPL-3.0. Leave out what is not used. From a checkout, use `uv pip install ".[pose,embedding]"`.
 
 ## Usage
 

@@ -7,6 +7,8 @@ the API.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
 ### Changed
 
 - **Breaking:** `label_set` of `JointDetector`, box sources and detections is `class_set`, and `dataset_label_set` of

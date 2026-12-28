@@ -10,7 +10,7 @@ Hydra groups, found with `pkg://joint_detection.config` in `hydra.searchpath`. T
 | --------- | ----------- |
 | [source/](./source) | One file per detector family of ObjectDetection, and `rtmo`; `rf_detr_fast` runs in float16. |
 | [embedding/](./embedding) | `none`, the person Re-ID encoders `osnet` and `clip_reid`, and `dinov2` for any class; `osnet_fast` runs in float16. |
-| [pose/](./pose) | `none`, `from_source`, and the top-down estimators `vitpose`, `rtmpose`, `rtmw` and `dwpose`; `vitpose_fast` runs in float16 without the flip test. |
+| [pose/](./pose) | `none`, `from_source`, and the top-down estimators `vitpose`, `rtmpose`, `rtmw` and `dwpose`; `vitpose_fast` runs in float16 without the flip test, `rtmpose_coreml` on the GPU of Apple Silicon. |
 | [execution/](./execution) | `pipelined` and `sequential`. |
 
 ## Examples

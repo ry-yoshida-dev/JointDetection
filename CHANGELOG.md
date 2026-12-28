@@ -11,6 +11,8 @@ the API.
 
 - Presets `rf_detr_fast`, `osnet_fast` and `vitpose_fast`: float16, and no flip test for the pose. They halve the time of a
   frame on an Apple M4 for 0.6 keypoint AP.
+- Preset `rtmpose_coreml`: RTMPose with Core ML in batches of one size, twice as fast a pipeline on an Apple M4 with the
+  same accuracy. Needs InferenceEngine 0.7.0.
 
 ### Changed
 

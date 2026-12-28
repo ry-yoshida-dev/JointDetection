@@ -1,0 +1,10 @@
+defaults:
+  - rtmpose
+  - _self_
+
+top_down:
+  execution:
+    onnx_runtime:
+      accelerator: coreml
+      coreml:
+        fixed_batch_size: 16

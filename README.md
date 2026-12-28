@@ -135,3 +135,11 @@ Together they halve the time of a frame with 10 detections, from 333 to about 16
 | OSNet, mean cosine similarity to the usual embedding | 1 | 0.99998 |
 
 The loss in pose comes from the flip test; float16 alone changes at most 0.1 AP. For any other model that PyTorch runs, set `execution.precision=float16` in its section, and `pose.top_down.is_flip_test=false` for any top-down estimator.
+
+On Apple Silicon, RTMPose runs on the CPU unless told otherwise. `rtmpose_coreml` runs it with Core ML, always 16 crops at a time, since Core ML prepares anew whenever the number of crops changes:
+
+```bash
+python app.py source=rf_detr_fast embedding=osnet_fast pose=rtmpose_coreml
+```
+
+On an Apple M4, with photos of COCO val2017 as frames (5 detections on average, RTMPose-m), it takes 63 ms per frame instead of 123, with the same keypoint AP of 78.0. Crops missing to 16 are computed all the same, so the CPU can be faster where only one or two persons are visible. For another model or crowd size, set `pose.top_down.execution.onnx_runtime.accelerator=coreml` and `coreml.fixed_batch_size` next to it.

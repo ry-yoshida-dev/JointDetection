@@ -54,6 +54,21 @@ def test_batch_is_the_sequence_of_its_images() -> None:
             batch[outside]
 
 
+def test_batch_shares_no_memory_with_the_tensors() -> None:
+    tensors: JointDetectionTensors = detected([2])
+    batch: JointDetectionBatch = tensors.to_batch()
+    assert batch.embeddings.dtype == np.float32
+    assert batch.keypoints.dtype == np.float64
+    for copied, source in (
+        (batch.embeddings, tensors.embeddings),
+        (batch.is_embedded, tensors.is_embedded),
+        (batch.keypoints, tensors.keypoints),
+        (batch.is_pose_estimated, tensors.is_pose_estimated),
+    ):
+        np.testing.assert_array_equal(copied, source.numpy())
+        assert not np.shares_memory(copied, source.numpy())
+
+
 def test_asking_for_what_is_not_configured() -> None:
     models: JointModels = joint_models(False, False)
     tensors: JointDetectionTensors = models.detect(SharedImages([frame(2)]))

@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import torch
+from inference_engine import HostDownloader
 from object_detection import PackedDetectionTensors
 
 from .aligned_rows import AlignedRows
@@ -52,20 +53,25 @@ class JointDetectionTensors(JointDetectionFields[PackedDetectionTensors, torch.T
         Returns
         -------
         JointDetectionBatch
-            The same rows as NumPy arrays.
+            The same rows as NumPy arrays, which share no memory with this result.
         """
-        embeddings: AlignedRows[torch.Tensor, torch.Tensor] | None = self.embedding_rows
-        keypoints: AlignedRows[torch.Tensor, torch.Tensor] | None = self.keypoint_rows
+        embeddings: AlignedRows[torch.Tensor, torch.Tensor] | None = self._copied(self.embedding_rows)
+        keypoints: AlignedRows[torch.Tensor, torch.Tensor] | None = self._copied(self.keypoint_rows)
         return JointDetectionBatch(
             detections=self.detections.to_batch(),
             embedding_rows=None
             if embeddings is None
-            else AlignedRows(embeddings.values.cpu().float().numpy(), embeddings.is_present.cpu().numpy()),
+            else AlignedRows(embeddings.values.float().numpy(), embeddings.is_present.numpy()),
             keypoint_rows=None
             if keypoints is None
-            else AlignedRows(keypoints.values.cpu().double().numpy(), keypoints.is_present.cpu().numpy()),
+            else AlignedRows(keypoints.values.double().numpy(), keypoints.is_present.numpy()),
             keypoint_layout=self.keypoint_layout,
         )
+
+    @staticmethod
+    def _copied(rows: AlignedRows[torch.Tensor, torch.Tensor] | None) -> AlignedRows[torch.Tensor, torch.Tensor] | None:
+        # Tensor.cpu copies nothing on the CPU.
+        return None if rows is None else AlignedRows(*HostDownloader.tensors([rows.values, rows.is_present]))
 
     @staticmethod
     def _joined(

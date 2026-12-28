@@ -1,5 +1,5 @@
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from threading import Condition
 
 
@@ -47,7 +47,12 @@ class Channel[T]:
             self._changed.notify_all()
             return True
 
-    def take(self, limit: int = 1, size: Callable[[T], int] | None = None) -> list[T]:
+    def take(
+        self,
+        limit: int = 1,
+        size: Callable[[T], int] | None = None,
+        is_allowed: Callable[[Sequence[T]], bool] | None = None,
+    ) -> list[T]:
         """
         Receive the items that wait, waiting only when there is none.
 
@@ -57,12 +62,14 @@ class Channel[T]:
             Most items to take, or their largest total size.
         size : Callable[[T], int] | None
             Size of an item; None counts each as one.
+        is_allowed : Callable[[Sequence[T]], bool] | None
+            Whether several items may be taken together, as a condition besides ``limit``; None allows all.
 
         Returns
         -------
         list[T]
-            The first items in order that keep to ``limit``, the very first whatever its size, or none when the stream
-            has ended.
+            The first items in order that keep to ``limit`` and are allowed together, the very first in any case, or
+            none when the stream has ended.
 
         Raises
         ------
@@ -77,7 +84,7 @@ class Channel[T]:
             total: int = 0
             while self._items:
                 total += 1 if size is None else size(self._items[0])
-                if taken and total > limit:
+                if taken and (total > limit or (is_allowed is not None and not is_allowed([*taken, self._items[0]]))):
                     break
                 taken.append(self._items.popleft())
             self._changed.notify_all()

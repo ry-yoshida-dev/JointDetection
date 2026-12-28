@@ -22,6 +22,15 @@ def test_take_keeps_to_a_total_size() -> None:
     assert channel.take(5, lambda item: item) == [1]
 
 
+def test_take_keeps_to_what_is_allowed_together() -> None:
+    channel: Channel[int] = Channel(6)
+    for item in (9, 2, 3, 1):
+        assert channel.put(item)
+    assert channel.take(6, is_allowed=lambda items: sum(items) <= 5) == [9]
+    assert channel.take(6, is_allowed=lambda items: sum(items) <= 5) == [2, 3]
+    assert channel.take(6, is_allowed=lambda items: sum(items) <= 5) == [1]
+
+
 def test_error_arrives_after_the_items_before_it() -> None:
     channel: Channel[int] = Channel(4)
     channel.put(1)

@@ -127,8 +127,14 @@ class PipelinedExecutor(Executor):
     def _take_regions(self, stage: RegionStage, lane: RegionLane) -> list[Found]:
         if not self.parameters.is_region_batched:
             return lane.found.take()
+        # Together, the images are copied and padded to one size, so detections alone must not set their number.
+        most_images: int = max(self.models.source.batch_size, self.parameters.queue_size)
         # Detections of every class count: the number the model runs on is known only on their device.
-        return lane.found.take(stage.model.batch_size, lambda item: len(item[1].detections))
+        return lane.found.take(
+            stage.model.batch_size,
+            lambda item: len(item[1].detections),
+            lambda items: sum(len(result) for _, result in items) <= most_images,
+        )
 
     @staticmethod
     def _described(stage: RegionStage, items: Sequence[Found]) -> Iterator[Rows]:

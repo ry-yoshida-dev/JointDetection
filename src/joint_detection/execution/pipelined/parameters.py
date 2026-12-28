@@ -28,7 +28,9 @@ class PipelinedParameters(ExecutionParameters):
     is_region_batched : bool
         Whether embedding and pose, each on its own, run once on the detections of the frames that already wait in
         front of them, as many as fit in one call of the model: its ``execution.batch_size``, or half of it for a pose
-        model with the flip test, counting detections of every class. No frame waits for others to arrive.
+        model with the flip test, counting detections of every class. No more images are taken together than the
+        ``execution.batch_size`` of the source or ``queue_size``, whichever is larger. No frame waits for others to
+        arrive.
 
     Notes
     -----

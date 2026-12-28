@@ -19,7 +19,9 @@ class StubRegionDescriber(RegionDescriber):
         seconds: float = 0.0,
         failing_value: int | None = None,
         batch_size: int = 16,
+        device: str = "cpu",
     ) -> None:
+        self._device: torch.device = torch.device(device)
         self._batch_size: int = batch_size
         self.box_counts: list[int] = []
         self.image_counts: list[int] = []
@@ -31,7 +33,7 @@ class StubRegionDescriber(RegionDescriber):
     @property
     @override
     def device(self) -> torch.device:
-        return torch.device("cpu")
+        return self._device
 
     @property
     @override

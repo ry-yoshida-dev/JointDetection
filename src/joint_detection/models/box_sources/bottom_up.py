@@ -32,6 +32,12 @@ class BottomUpBoxSource(BoxSource):
 
     @property
     @override
+    def device(self) -> torch.device:
+        """Device of the estimator."""
+        return self.estimator.device
+
+    @property
+    @override
     def class_set(self) -> ClassSet:
         """Persons, the only class the estimator finds."""
         return PersonClass
@@ -51,7 +57,7 @@ class BottomUpBoxSource(BoxSource):
     @override
     def detect(self, images: SharedImages) -> JointDetectionTensors:
         """Find the persons. The host waits once, for their number."""
-        poses: PoseTensors = self.estimator.estimate_image_tensors(images.on(self.estimator.device))
+        poses: PoseTensors = self.estimator.estimate_image_tensors(images.on(self.device))
         if poses.boxes is None or poses.person_scores is None:
             raise ValueError("a bottom-up estimator must give the box and score of each person.")
         count: int = len(poses)

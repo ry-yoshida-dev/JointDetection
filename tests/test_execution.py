@@ -20,6 +20,7 @@ from joint_detection import (
     JointOutputs,
 )
 from joint_detection.execution import Executor
+from joint_detection.execution.sequential.executor import SequentialExecutor
 from joint_detection.models import JointModels, RegionStage
 
 EMBEDDING: tuple[int, ...] = (8,)
@@ -197,6 +198,18 @@ def test_error_of_describing_together_alone_is_raised(monkeypatch: pytest.Monkey
     models: JointModels = JointModels(StubBoxSource(), RegionStage(model, ()))
     with pytest.raises(AttributeError, match="no concatenate"):
         list(pipelined(models, queue_size=8).run(map(frame, [1] * 8)))
+
+
+@pytest.mark.parametrize("devices", [("mps", "cpu", "cpu"), ("cpu", "mps", "cpu"), ("cpu", "cpu", "mps")])
+def test_a_model_on_mps_makes_execution_sequential(devices: tuple[str, str, str]) -> None:
+    source, embedding, pose = devices
+    models: JointModels = JointModels(
+        StubBoxSource(device=source),
+        RegionStage(StubRegionDescriber(EMBEDDING, device=embedding), ()),
+        RegionStage(StubRegionDescriber(POSE, device=pose), ()),
+        COCO_17,
+    )
+    assert isinstance(pipelined(models), SequentialExecutor)
 
 
 def test_error_in_detections_described_together_follows_the_results_before_it() -> None:

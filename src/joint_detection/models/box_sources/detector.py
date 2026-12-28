@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import override
 
+import torch
 from image_container import ImageBatch
 from license_kit import LicenseExpression
 from object_detection import ClassSet, ObjectDetector, PaddedDetectionTensors
@@ -25,6 +26,12 @@ class DetectorBoxSource(BoxSource):
 
     @property
     @override
+    def device(self) -> torch.device:
+        """Device of the detector."""
+        return self.detector.device
+
+    @property
+    @override
     def class_set(self) -> ClassSet:
         """Class set of the detector."""
         return self.detector.class_set
@@ -44,7 +51,7 @@ class DetectorBoxSource(BoxSource):
     @override
     def detect(self, images: SharedImages) -> JointDetectionTensors:
         """Find the boxes. The host waits once, for the number of detections."""
-        batch: ImageBatch = images.on(self.detector.device)
+        batch: ImageBatch = images.on(self.device)
         candidates: PaddedDetectionTensors = self.detector.detect_tensors(
             [batch[position].value for position in range(len(batch))]
         )

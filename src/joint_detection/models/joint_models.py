@@ -36,6 +36,19 @@ class JointModels:
     pose_layout: "KeypointLayout | None" = None
     _source_lock: Lock = field(default_factory=Lock, init=False, repr=False)
 
+    @property
+    def devices(self) -> frozenset[torch.device]:
+        """
+        Devices the models run on.
+
+        Returns
+        -------
+        frozenset[torch.device]
+            Those of the source and of each configured region describer.
+        """
+        stages: tuple[RegionStage | None, ...] = (self.embedding, self.pose)
+        return frozenset((self.source.device, *(stage.model.device for stage in stages if stage is not None)))
+
     def detect(self, images: SharedImages) -> JointDetectionTensors:
         """
         Run the source, by one thread at a time.

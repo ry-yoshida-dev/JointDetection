@@ -16,7 +16,8 @@ class JointDetector:
     Detects objects in images, with an embedding and a pose of each detection as configured.
 
     Build it with ``JointDetectionConfig.build``. The results hold the same values whichever execution mode the
-    configuration names. Several streams may run at once: each model serves them one call at a time.
+    configuration names. Several streams may run at once, each model serving them one call at a
+    time, except on MPS, where PyTorch takes work from one thread at a time only.
 
     Parameters
     ----------

@@ -25,12 +25,19 @@ class StubBoxSource(BoxSource):
         is_posed: bool = False,
         failing_value: int | None = None,
         batch_size: int = 16,
+        device: str = "cpu",
     ) -> None:
+        self._device: torch.device = torch.device(device)
         self._batch_size: int = batch_size
         self.seconds: float = seconds
         self.is_posed: bool = is_posed
         self.failing_value: int | None = failing_value
         self.batch_sizes: list[int] = []
+
+    @property
+    @override
+    def device(self) -> torch.device:
+        return self._device
 
     @property
     @override

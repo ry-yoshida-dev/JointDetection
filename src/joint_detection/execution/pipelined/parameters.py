@@ -1,11 +1,13 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, override
 
+from inference_engine import Device
+
 from ..parameters import ExecutionParameters
 
 if TYPE_CHECKING:
     from ...models import JointModels
-    from .executor import PipelinedExecutor
+    from ..executor import Executor
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -29,6 +31,9 @@ class PipelinedParameters(ExecutionParameters):
 
     Notes
     -----
+    A model on MPS makes the execution sequential, without threads, queues or batching of waiting frames: PyTorch cannot
+    take MPS work from several threads, and models that share the one GPU gain nothing from them.
+
     Batching changes the arithmetic of a model by rounding, which can move a keypoint of very low confidence far, and
     which frames wait depends on timing. For results that repeat exactly, keep ``max_batch_size`` 1 and set
     ``is_region_batched`` to False.
@@ -50,8 +55,13 @@ class PipelinedParameters(ExecutionParameters):
             raise ValueError(f"max_batch_size {self.max_batch_size} exceeds queue_size {self.queue_size}.")
 
     @override
-    def build_executor(self, models: "JointModels") -> "PipelinedExecutor":
-        """Build the executor."""
+    def build_executor(self, models: "JointModels") -> "Executor":
+        """Build the executor, a sequential one if a model runs on MPS."""
+        # PyTorch aborts the process when two threads issue MPS work at once, and the caller copying a result is one.
+        if any(device.type == Device.MPS for device in models.devices):
+            from ..sequential.executor import SequentialExecutor
+
+            return SequentialExecutor(models)
         from .executor import PipelinedExecutor
 
         return PipelinedExecutor(models, self)

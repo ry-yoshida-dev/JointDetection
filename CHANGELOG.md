@@ -17,8 +17,14 @@ the API.
 - The source takes no more waiting frames together than its own `execution.batch_size`, since it would run on the rest in
   further calls anyway.
 - **Breaking:** `BoxSource` and `RegionDescriber` have a `batch_size`, which implementations must give.
+- **Breaking:** `BoxSource` has a `device`, which implementations must give.
 - An error that only running on several frames together causes is raised, after the results of these frames, instead of
   being hidden by running them one by one.
+
+### Fixed
+
+- Pipelined execution with a model on MPS no longer aborts the process. It runs the models one after another in the
+  thread of the caller, since PyTorch cannot take MPS work from several threads.
 
 ## [0.3.0] - 2026-12-28
 

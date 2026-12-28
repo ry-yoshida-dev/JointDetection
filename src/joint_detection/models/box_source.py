@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 
+import torch
 from license_kit import LicenseExpression
 from object_detection import ClassSet
 
@@ -9,6 +10,18 @@ from .shared_images import SharedImages
 
 class BoxSource(ABC):
     """Model that finds the boxes of whole images, possibly with a pose of each."""
+
+    @property
+    @abstractmethod
+    def device(self) -> torch.device:
+        """
+        Device of the model.
+
+        Returns
+        -------
+        torch.device
+            Where it reads images and leaves its detections.
+        """
 
     @property
     @abstractmethod

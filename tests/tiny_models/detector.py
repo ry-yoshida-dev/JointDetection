@@ -5,14 +5,14 @@ from typing import override
 import torch
 from array_type import Int64Array
 from geometry import Box2DFormat, Boxes2D
-from image_size import ImageSize
+from image_tools import ImageSize
 from inference_engine import Device, RuntimeSettings
 from model_downloader import WeightsSettings
 from object_detection import (
-    DetectionTensors,
     DetectorBackend,
     DetectorSettings,
     ObjectDetector,
+    PaddedDetectionTensors,
     PostProcessing,
 )
 from object_detection_format import Coco80Class
@@ -35,9 +35,9 @@ class OneBoxDetector(ObjectDetector):
         image_sizes: Sequence[ImageSize],
         post_processing: PostProcessing,
         class_indices: Int64Array | None,
-    ) -> DetectionTensors:
+    ) -> PaddedDetectionTensors:
         count: int = len(images)
-        return DetectionTensors(
+        return PaddedDetectionTensors(
             boxes=Boxes2D(torch.tensor([[1.0, 2.0, 11.0, 22.0]] * 2).expand(count, 2, 4), Box2DFormat.XYXY),
             confidences=torch.full((count, 2), 0.75),
             class_indices=torch.full((count, 2), int(Coco80Class.CAR)),

@@ -3,7 +3,7 @@ from typing import override
 
 from image_container import ImageBatch
 from license_kit import LicenseExpression
-from object_detection import ClassSet, DetectionTensors, ObjectDetector
+from object_detection import ClassSet, ObjectDetector, PaddedDetectionTensors
 
 from ...results import JointDetectionTensors
 from ..box_source import BoxSource
@@ -39,7 +39,7 @@ class DetectorBoxSource(BoxSource):
     def detect(self, images: SharedImages) -> JointDetectionTensors:
         """Find the boxes. The host waits once, for the number of detections."""
         batch: ImageBatch = images.on(self.detector.device)
-        candidates: DetectionTensors = self.detector.detect_tensors(
+        candidates: PaddedDetectionTensors = self.detector.detect_tensors(
             [batch[position].value for position in range(len(batch))]
         )
         return JointDetectionTensors(detections=candidates.pack(candidates.valid_rows()))

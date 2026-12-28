@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import override
 
 import torch
-from image_size import ImageSize
+from image_tools import ImageSize
 from license_kit import LicenseExpression
 from object_detection import ClassSet, PackedDetectionTensors
 from object_detection_format import PersonClass

@@ -5,7 +5,7 @@ import torch
 from array_type import UInt8Array
 from geometry import Box2DFormat, Boxes2D
 from image_container import ArrayImageContainer, ChannelOrder, ImageBatch
-from image_size import ImageSize
+from image_tools import ImageSize
 from inference_engine import TensorRowGroups
 from object_detection import PackedDetectionTensors
 from object_detection_format import Coco80Class

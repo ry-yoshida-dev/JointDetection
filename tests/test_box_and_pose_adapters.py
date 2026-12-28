@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import torch
 from geometry import Box2DFormat
-from image_size import ImageSize
+from image_tools import ImageSize
 from license_kit import License
 from object_detection import DETECTOR_PRESETS, ObjectDetector
 from object_detection_format import Coco80Class, PersonClass

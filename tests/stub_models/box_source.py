@@ -4,7 +4,7 @@ from typing import override
 import torch
 from geometry import Box2DFormat, Boxes2D
 from image_container import ImageBatch
-from image_size import ImageSize
+from image_tools import ImageSize
 from inference_engine import TensorRowGroups
 from license_kit import License, LicenseExpression
 from object_detection import ClassSet, PackedDetectionTensors

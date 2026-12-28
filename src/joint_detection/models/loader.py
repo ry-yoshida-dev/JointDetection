@@ -1,13 +1,17 @@
 from typing import TYPE_CHECKING
 
+from inference_engine import RuntimeKind
+from model_downloader import ModelCatalog
+
 from ..settings import PoseBackend
 from .box_source import BoxSource
 from .joint_models import JointModels
 from .region_stage import RegionStage
 
 if TYPE_CHECKING:
-    from image_encoding import ImageEncoder
-    from pose_estimation import KeypointLayout, TopDownPoseEstimator
+    from image_encoding import EncoderSettings, ImageEncoder
+    from object_detection import DetectorSettings
+    from pose_estimation import BottomUpSettings, KeypointLayout, TopDownPoseEstimator, TopDownSettings
 
     from ..configuration import JointDetectionConfig
 
@@ -18,7 +22,7 @@ class ModelLoader:
     @classmethod
     def load(cls, config: "JointDetectionConfig") -> JointModels:
         """
-        Load the models.
+        Load the models, once the licensing of all of them permits the intended use.
 
         Parameters
         ----------
@@ -40,6 +44,7 @@ class ModelLoader:
             If a model cannot run with its settings, or such a detector never finds the classes embeddings or poses are
             for.
         """
+        cls._check_uses(config)
         source: BoxSource = cls._load_source(config)
         config.check_classes(source.class_set)
         embedding: RegionStage | None = cls._load_embedding(config)
@@ -54,6 +59,32 @@ class ModelLoader:
         return JointModels(
             source, embedding, RegionStage(TopDownRegionDescriber(estimator), config.pose.class_names), layout
         )
+
+    @classmethod
+    def _check_uses(cls, config: "JointDetectionConfig") -> None:
+        # Each loader checks its own weights, but only after the models before it are downloaded and loaded.
+        if config.source.detector is not None:
+            from object_detection import DETECTION_WEIGHTS
+
+            cls._check_use(config, DETECTION_WEIGHTS, config.source.detector)
+        if config.embedding.encoder is not None:
+            encoder: EncoderSettings = config.embedding.encoder
+            cls._check_use(config, encoder.backend.checkpoint_loader.WEIGHTS, encoder)
+        for estimator in (config.source.bottom_up, config.pose.top_down):
+            if estimator is not None:
+                from pose_estimation import POSE_WEIGHTS
+
+                cls._check_use(config, POSE_WEIGHTS, estimator)
+
+    @staticmethod
+    def _check_use(
+        config: "JointDetectionConfig",
+        catalog: ModelCatalog,
+        settings: "DetectorSettings | EncoderSettings | BottomUpSettings | TopDownSettings",
+    ) -> None:
+        # Only an export itself says which weights it was made from, so its loader checks it.
+        if settings.weights.name in catalog or settings.execution.runtime is RuntimeKind.PYTORCH:
+            config.model_downloader.check_use(catalog, settings.weights)
 
     @staticmethod
     def _load_source(config: "JointDetectionConfig") -> BoxSource:

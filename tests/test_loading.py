@@ -5,11 +5,12 @@ from pathlib import Path
 
 import pytest
 from image_container import ArrayImageContainer, ChannelOrder
-from image_encoding import EncoderSettings
-from license_kit import UNDECLARED_LICENSE, License
+from image_encoding import ENCODER_PRESETS, EncoderSettings
+from license_kit import UNDECLARED_LICENSE, IntendedUse, License, UsePolicy, UseRestrictionError
+from model_downloader import ModelDownloader
 from numpy import full, uint8
 from object_detection import DetectorSettings
-from pose_estimation import TopDownSettings
+from pose_estimation import TOP_DOWN_PRESETS, TopDownSettings
 from tiny_models import dot_rtmo, dot_rtmpose, tiny_detector, tiny_encoder
 
 from joint_detection import (
@@ -68,3 +69,42 @@ def test_bottom_up_estimator(tmp_path: Path) -> None:
     assert detector.licenses == (UNDECLARED_LICENSE,)
     result: JointDetectionResult = detector.detect_images([IMAGE]).to_batch()[0]
     assert result.keypoints.shape == (1, 17, 3)
+
+
+@pytest.mark.parametrize("refused", ["embedding", "pose"])
+def test_a_use_one_model_forbids_is_refused_before_any_is_loaded(
+    refused: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    loaded: list[DetectorSettings] = []
+
+    def load(settings: DetectorSettings, _: ModelDownloader) -> None:
+        loaded.append(settings)
+
+    monkeypatch.setattr("object_detection.DetectorLoader.load", load)
+    source: DetectorSettings = tiny_detector(tmp_path / "detector")
+    policy: UsePolicy = UsePolicy(
+        intended_use=IntendedUse(
+            is_commercial=True,
+            is_research_only=False,
+            is_used_for_ai_training=False,
+            is_modified=False,
+            is_combined=False,
+            is_redistributed=False,
+            is_offered_over_network=False,
+        )
+    )
+    config: JointDetectionConfig = JointDetectionConfig(
+        source=SourceSettings(detector=replace(source, weights=replace(source.weights, license=License.MIT))),
+        embedding=EmbeddingSettings(encoder=ENCODER_PRESETS.load("clip_reid/vit_b16_msmt17"))
+        if refused == "embedding"
+        else EmbeddingSettings(),
+        pose=PoseSettings(
+            backend=PoseBackend.TOP_DOWN, top_down=TOP_DOWN_PRESETS.load("top_down/rtmpose/dwpose_m_ucoco_256x192")
+        )
+        if refused == "pose"
+        else PoseSettings(),
+        model_downloader=ModelDownloader(use_policy=policy),
+    )
+    with pytest.raises(UseRestrictionError):
+        config.build()
+    assert loaded == []

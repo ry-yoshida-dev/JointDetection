@@ -7,6 +7,8 @@ the API.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-29
+
 ### Added
 
 - `JointDetectionTensors.concatenate`, which joins results, and `JointDetectionConfig.check_classes`.

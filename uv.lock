@@ -9,7 +9,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-22T14:10:09.792892Z"
+exclude-newer = "2026-12-22T23:15:24.715296Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -314,14 +314,14 @@ wheels = [
 
 [[package]]
 name = "dataclass-initializer"
-version = "0.2.0"
+version = "0.3.0"
 source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "omegaconf" },
 ]
-sdist = { url = "https://github.com/ry-yoshida-dev/DataclassInitializer/releases/download/v0.2.0/dataclass_initializer-0.2.0.tar.gz", hash = "sha256:e471548483a072163c7c70720b8d772d0e9f2d0b645a64b6333183fc1ac8ccb8" }
+sdist = { url = "https://github.com/ry-yoshida-dev/DataclassInitializer/releases/download/v0.3.0/dataclass_initializer-0.3.0.tar.gz", hash = "sha256:137c22f33172d4693ae43ce43eab7836734bade79fdff487d543c408578fa6e1" }
 wheels = [
-    { url = "https://github.com/ry-yoshida-dev/DataclassInitializer/releases/download/v0.2.0/dataclass_initializer-0.2.0-py3-none-any.whl", hash = "sha256:d241c87261b79e8d8381783d80c3af28aee506b7b3444673f8908ec7ce5fa90e" },
+    { url = "https://github.com/ry-yoshida-dev/DataclassInitializer/releases/download/v0.3.0/dataclass_initializer-0.3.0-py3-none-any.whl", hash = "sha256:77db1c90bbea08e6c4d1fb08ec9f15f6e40c80d598a649d7b80b4b7c7f641071" },
 ]
 
 [[package]]
@@ -586,7 +586,7 @@ wheels = [
 
 [[package]]
 name = "image-encoding"
-version = "0.6.0"
+version = "0.6.1"
 source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "array-type" },
@@ -610,9 +610,9 @@ dependencies = [
     { name = "torchvision" },
     { name = "transformers" },
 ]
-sdist = { url = "https://github.com/ry-yoshida-dev/ImageEncoding/releases/download/v0.6.0/image_encoding-0.6.0.tar.gz", hash = "sha256:43022aebcf7a1fa44a621a7999a843ed1d413bfafb19ef613454eb0475b83354" }
+sdist = { url = "https://github.com/ry-yoshida-dev/ImageEncoding/releases/download/v0.6.1/image_encoding-0.6.1.tar.gz", hash = "sha256:44fa3d157cfd72736d1aeb6c18fca66125577cf945695d67f9277db5eb4af581" }
 wheels = [
-    { url = "https://github.com/ry-yoshida-dev/ImageEncoding/releases/download/v0.6.0/image_encoding-0.6.0-py3-none-any.whl", hash = "sha256:431a110556328d9e71b9f20679146db2fcaa9435acdd53f322d847123e125f9a" },
+    { url = "https://github.com/ry-yoshida-dev/ImageEncoding/releases/download/v0.6.1/image_encoding-0.6.1-py3-none-any.whl", hash = "sha256:3d74fde26113f062d45a5129686b4592db143900e8ad329a50974db380fa9c94" },
 ]
 
 [[package]]
@@ -1471,7 +1471,7 @@ wheels = [
 
 [[package]]
 name = "object-detection"
-version = "0.7.0"
+version = "0.7.1"
 source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "array-type" },
@@ -1498,9 +1498,9 @@ dependencies = [
     { name = "torchvision" },
     { name = "transformers" },
 ]
-sdist = { url = "https://github.com/ry-yoshida-dev/ObjectDetection/releases/download/v0.7.0/object_detection-0.7.0.tar.gz", hash = "sha256:3322f6123e76cab982cfc4f48cc6c537cee60b0a02a985447ccc258a113773ab" }
+sdist = { url = "https://github.com/ry-yoshida-dev/ObjectDetection/releases/download/v0.7.1/object_detection-0.7.1.tar.gz", hash = "sha256:57d30c994b4ba44ec58e5d6b7402a6cb402c257906b8727d842ed0eae2aba964" }
 wheels = [
-    { url = "https://github.com/ry-yoshida-dev/ObjectDetection/releases/download/v0.7.0/object_detection-0.7.0-py3-none-any.whl", hash = "sha256:886db5e92253725bda52a20e569145202936ac3fad7e2fe51b56f766cba896e1" },
+    { url = "https://github.com/ry-yoshida-dev/ObjectDetection/releases/download/v0.7.1/object_detection-0.7.1-py3-none-any.whl", hash = "sha256:bdeacc7df13144d99bb0f0fb735bb08ad3ef797239720d3ff8db51c29ea6324e" },
 ]
 
 [[package]]
@@ -1828,7 +1828,7 @@ wheels = [
 
 [[package]]
 name = "pose-estimation"
-version = "0.8.0"
+version = "0.9.0"
 source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "array-type" },
@@ -1838,9 +1838,9 @@ dependencies = [
     { name = "numpy" },
     { name = "units" },
 ]
-sdist = { url = "https://github.com/ry-yoshida-dev/PoseEstimation/releases/download/v0.8.0/pose_estimation-0.8.0.tar.gz", hash = "sha256:7ee8dd37746d7733870e71ca48c06048b6845becb1d26eb6fa9960a92c20d7a9" }
+sdist = { url = "https://github.com/ry-yoshida-dev/PoseEstimation/releases/download/v0.9.0/pose_estimation-0.9.0.tar.gz", hash = "sha256:f9f2c9003b56d355d945be383e3ab188af588f972b91a5b4ca60ae0152ef8398" }
 wheels = [
-    { url = "https://github.com/ry-yoshida-dev/PoseEstimation/releases/download/v0.8.0/pose_estimation-0.8.0-py3-none-any.whl", hash = "sha256:3840f42c88f8b3f23d6fceab201d644f855a102e141f60cbd1b47f8dfa0ab1b5" },
+    { url = "https://github.com/ry-yoshida-dev/PoseEstimation/releases/download/v0.9.0/pose_estimation-0.9.0-py3-none-any.whl", hash = "sha256:86a556064636768a95627bf3adb41d529c5451876c06cf309e5a08845bac2cc6" },
 ]
 
 [package.optional-dependencies]

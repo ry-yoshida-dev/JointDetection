@@ -7,6 +7,8 @@ the API.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-29
+
 ### Fixed
 
 - `JointDetector.detect_images` takes sequences without slices again, such as a `deque` of frames, which 0.4.0 stopped with a

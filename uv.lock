@@ -9,7 +9,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-22T10:36:12.392528Z"
+exclude-newer = "2026-12-22T14:10:09.792892Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -690,7 +690,7 @@ wheels = [
 
 [[package]]
 name = "joint-detection"
-version = "0.4.0"
+version = "0.4.1"
 source = { editable = "." }
 dependencies = [
     { name = "array-type" },

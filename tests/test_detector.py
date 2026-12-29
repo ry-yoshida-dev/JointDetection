@@ -1,6 +1,7 @@
 """``JointDetector`` on stub models."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
+from typing import overload, override
 
 import numpy as np
 import pytest
@@ -16,6 +17,7 @@ from joint_detection import (
     ExecutionSettings,
     JointDetectionBatch,
     JointDetectionConfig,
+    JointDetectionTensors,
     JointDetector,
     SourceSettings,
 )
@@ -101,6 +103,40 @@ def test_an_image_without_pixels_is_named_before_any_model_runs() -> None:
     with pytest.raises(ValueError, match="image 1 has no pixels"):
         joint_detector(source, ExecutionMode.SEQUENTIAL).detect_images([image(1), Image.new("RGB", (0, 5))])
     assert source.batch_sizes == []
+
+
+class LoadingImages(Sequence[ArrayImageContainer]):
+    """Makes an image each time it is asked for one, as a dataset reads files, and takes no slices, as a deque."""
+
+    def __init__(self, values: Sequence[int]) -> None:
+        self.values: Sequence[int] = values
+        self.read_values: list[int] = []
+
+    @overload
+    def __getitem__(self, index: int) -> ArrayImageContainer: ...
+
+    @overload
+    def __getitem__(self, index: slice) -> "LoadingImages": ...
+
+    @override
+    def __getitem__(self, index: int | slice) -> "ArrayImageContainer | LoadingImages":
+        if isinstance(index, slice):
+            raise TypeError("sequence index must be integer, not 'slice'")
+        self.read_values.append(self.values[index])
+        return image(self.values[index])
+
+    @override
+    def __len__(self) -> int:
+        return len(self.values)
+
+
+def test_images_are_read_once_from_a_sequence_without_slices() -> None:
+    source: StubBoxSource = StubBoxSource(batch_size=2)
+    images: LoadingImages = LoadingImages([1, 2, 3])
+    results: JointDetectionTensors = joint_detector(source, ExecutionMode.SEQUENTIAL).detect_images(images)
+    assert [len(result) for result in results.to_batch()] == [1, 2, 3]
+    assert images.read_values == [1, 2, 3]
+    assert source.batch_sizes == [2, 1]
 
 
 @pytest.mark.parametrize("mode", ExecutionMode)

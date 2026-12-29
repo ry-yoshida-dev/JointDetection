@@ -7,6 +7,11 @@ the API.
 
 ## [Unreleased]
 
+### Fixed
+
+- `JointDetector.detect_images` takes sequences without slices again, such as a `deque` of frames, which 0.4.0 stopped with a
+  `TypeError`, and reads each image of a sequence that loads them on access once, not twice.
+
 ## [0.4.0] - 2026-12-29
 
 ### Added
@@ -23,6 +28,11 @@ the API.
   ImageTools 0.3.0, InferenceEngine 0.8.0 and ModelDownloader 0.6.0.
 - Boxes are cropped for the embedding by `ImageEncoder.encode_box_tensors`. Frames
   in BGR order are converted to RGB for it, instead of being encoded with their channels swapped.
+- **Breaking:** the preset `dinov2` encodes boxes whole, no longer only the center of a tall or wide one. Its embeddings differ
+  from those of 0.3.0, with cosine similarities down to 0.34, so stored ones have to be computed again. Those of `osnet` are
+  the same.
+- **Breaking:** the source `rtmo` clips boxes to the image, and drops persons whose box is wholly outside it.
+- Crops for the pose are made slightly differently, which moved keypoints by up to a tenth of a pixel in tests.
 - Pipelined execution runs embedding and pose once on the detections of all frames that already wait for them, as many as
   fit in one call of the model, instead of once per frame. `execution.parameters.is_region_batched: false` runs them per
   frame as before.

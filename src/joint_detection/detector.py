@@ -103,6 +103,8 @@ class JointDetector:
         if len(images) == 0:
             raise ValueError("at least one image is needed.")
         if not isinstance(images, ImageBatch):
+            # Once, as a sequence may load an image on each access, and one such as a deque takes no slices.
+            images = list(images)
             self._check_images(images)
         size: int = self._models.source.batch_size
         batches: Iterator[ImageBatch] = (

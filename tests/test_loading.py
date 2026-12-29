@@ -4,11 +4,13 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from array_type import UInt8Array
 from image_container import ArrayImageContainer, ChannelOrder
 from image_encoding import ENCODER_PRESETS, EncoderSettings
 from license_kit import UNDECLARED_LICENSE, IntendedUse, License, UsePolicy, UseRestrictionError
 from model_downloader import ModelDownloader
 from numpy import full, uint8
+from numpy.testing import assert_allclose
 from object_detection import DetectorSettings
 from pose_estimation import TOP_DOWN_PRESETS, TopDownSettings
 from tiny_models import dot_rtmo, dot_rtmpose, tiny_detector, tiny_encoder
@@ -67,8 +69,12 @@ def test_bottom_up_estimator(tmp_path: Path) -> None:
         pose=PoseSettings(backend=PoseBackend.FROM_SOURCE),
     ).build()
     assert detector.licenses == (UNDECLARED_LICENSE,)
-    result: JointDetectionResult = detector.detect_images([IMAGE]).to_batch()[0]
+    # The model finds a person at the brightest pixel, which must not be on the border around the scaled image.
+    pixels: UInt8Array = full((120, 160, 3), 90, dtype=uint8)
+    pixels[50:54, 100:104] = 255
+    result: JointDetectionResult = detector.detect_images([ArrayImageContainer(pixels, ChannelOrder.RGB)]).to_batch()[0]
     assert result.keypoints.shape == (1, 17, 3)
+    assert_allclose(result.keypoints[0, :, :2], [[101.5, 51.5]] * 17, atol=2)
 
 
 @pytest.mark.parametrize("refused", ["embedding", "pose"])

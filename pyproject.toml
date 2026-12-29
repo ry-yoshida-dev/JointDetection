@@ -23,14 +23,14 @@ dependencies = [
     "torch>=2.5",
     "array-type>=0.1.0",
     "dataclass-initializer>=0.2.0",
-    "dictconfig-handler>=0.3.0",
+    "dictconfig-handler>=0.3.1",
     "geometry>=0.4.0",
-    "image-container>=0.5.0",
-    "image-tools>=0.1.1",
-    "inference-engine>=0.7.0",
+    "image-container>=0.5.1",
+    "image-tools>=0.3.0",
+    "inference-engine>=0.8.0",
     "license-kit>=0.5.0",
-    "model-downloader>=0.5.0",
-    "object-detection>=0.6.0",
+    "model-downloader>=0.6.0",
+    "object-detection>=0.7.0",
     "object-detection-format>=0.3.0",
 ]
 
@@ -39,8 +39,8 @@ Homepage = "https://github.com/ry-yoshida-dev/JointDetection"
 "Bug Tracker" = "https://github.com/ry-yoshida-dev/JointDetection/issues"
 
 [project.optional-dependencies]
-pose = ["pose-estimation[onnx]>=0.7.0"]
-embedding = ["image-encoding>=0.5.0"]
+pose = ["pose-estimation[onnx]>=0.8.0"]
+embedding = ["image-encoding>=0.6.0"]
 dev = [
     "joint-detection[pose,embedding]",
     "hydra-core>=1.3",

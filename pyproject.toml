@@ -29,8 +29,8 @@ dependencies = [
     "image-tools>=0.3.0",
     "inference-engine>=0.8.0",
     "license-kit>=0.5.0",
-    "model-downloader>=0.6.0",
-    "object-detection>=0.7.0",
+    "model-downloader>=0.8.0",
+    "object-detection>=0.8.0",
     "object-detection-format>=0.3.0",
 ]
 
@@ -39,8 +39,8 @@ Homepage = "https://github.com/ry-yoshida-dev/JointDetection"
 "Bug Tracker" = "https://github.com/ry-yoshida-dev/JointDetection/issues"
 
 [project.optional-dependencies]
-pose = ["pose-estimation[onnx]>=0.8.0"]
-embedding = ["image-encoding>=0.6.0"]
+pose = ["pose-estimation[onnx]>=0.12.0"]
+embedding = ["image-encoding>=0.7.0"]
 dev = [
     "joint-detection[pose,embedding]",
     "hydra-core>=1.3",

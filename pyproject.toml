@@ -39,7 +39,7 @@ Homepage = "https://github.com/ry-yoshida-dev/JointDetection"
 "Bug Tracker" = "https://github.com/ry-yoshida-dev/JointDetection/issues"
 
 [project.optional-dependencies]
-pose = ["pose-estimation[onnx]>=0.12.0"]
+pose = ["pose-estimation[onnx]>=0.13.0"]
 embedding = ["image-encoding>=0.7.0"]
 dev = [
     "joint-detection[pose,embedding]",

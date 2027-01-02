@@ -7,6 +7,8 @@ the API.
 
 ## [Unreleased]
 
+## [0.5.0] - 2027-01-02
+
 ### Changed
 
 - ModelDownloader 0.8.0 is needed, and with it ObjectDetection 0.8.0, PoseEstimation 0.13.0 and ImageEncoding 0.7.0.
